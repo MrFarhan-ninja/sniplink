@@ -3,7 +3,8 @@ import {
     createShortUrlService,
     resolveShortUrlService,
     getUserUrlsService,
-    updateAliasService
+    updateAliasService,
+    deleteUrlService
 } from "../services/url.services.js";
 import { BadRequestError } from "../utils/ApiError.js";
 import wrapAsync from "../utils/asyncHandler.js";
@@ -66,4 +67,10 @@ export const update_alias = wrapAsync(async (req, res) => {
         message: "Alias updated",
         url: toResponse(urlDoc),
     });
+});
+
+export const delete_url = wrapAsync(async (req, res) => {
+    await deleteUrlService(req.params.id, req.user._id);
+
+    res.status(200).json({ success: true, message: "Link deleted" });
 });

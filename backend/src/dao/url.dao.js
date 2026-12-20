@@ -1,7 +1,7 @@
 import Url from "../models/Url.model.js";
 
-export const createUrl = async ({ fullUrl, shortCode, isCustom = false, user = null }) => {
-    const newUrl = new Url({ fullUrl, shortCode, isCustom, user });
+export const createUrl = async ({ fullUrl, shortCode, isCustom = false, user = null,expiresAt }) => {
+    const newUrl = new Url({ fullUrl, shortCode, isCustom, user,expiresAt });
     await newUrl.save();
     return newUrl;
 };
@@ -20,9 +20,20 @@ export const updateShortCodeByIdAndUser = (id, userId, shortCode) =>
     );
 
 
+// export const incrementClicksByShortCode = (shortCode) =>
+//     Url.findOneAndUpdate(
+//         { shortCode },
+//         { $inc: { clicks: 1 } },
+//         { new: true }
+//     );
+
 export const incrementClicksByShortCode = (shortCode) =>
     Url.findOneAndUpdate(
-        { shortCode },
+        {
+            shortCode,
+            // never expires (no expiresAt), or expires in the future
+            $or: [{ expiresAt: null }, { expiresAt: { $gt: new Date() } }],
+        },
         { $inc: { clicks: 1 } },
         { new: true }
     );
@@ -47,3 +58,8 @@ export const getUserUrlStats = async (userId) => {
     ]);
     return { totalLinks: stats?.totalLinks ?? 0, totalClicks: stats?.totalClicks ?? 0 };
 };
+
+// Deletes a link only if it belongs to this user.
+// The _id + user filter does the ownership check in the same query.
+export const deleteUrlByIdAndUser = (id, userId) =>
+    Url.findOneAndDelete({ _id: id, user: userId });

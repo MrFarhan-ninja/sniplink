@@ -8,6 +8,7 @@ import {
     findUrlsByUser,
     getUserUrlStats,
     updateShortCodeByIdAndUser,
+    deleteUrlByIdAndUser
 } from "../dao/url.dao.js";
 import { generateNanoId } from "../utils/helper.js";
 import { BadRequestError, ConflictError, NotFoundError } from "../utils/ApiError.js";
@@ -15,6 +16,14 @@ import { BadRequestError, ConflictError, NotFoundError } from "../utils/ApiError
 const MAX_URL_LENGTH = 2048;
 const MAX_GENERATE_ATTEMPTS = 5;
 const ALIAS_REGEX = /^[a-zA-Z0-9_-]{3,30}$/;
+
+
+
+const GUEST_LINK_TTL_MS = 2 * 24 * 60 * 60 * 1000; // 2 days
+
+// Guest links expire, links owned by a user never do
+const expiryFor = (userId) => (userId ? undefined : new Date(Date.now() + GUEST_LINK_TTL_MS));
+
 
 const DEFAULT_PAGE_SIZE = 10;
 const MAX_PAGE_SIZE = 50;
@@ -155,4 +164,14 @@ export const updateAliasService = async (urlId, userId, customAlias) => {
         if (isDuplicateKey(err)) throw new ConflictError("That alias is already taken");
         throw err;
     }
+};
+
+
+export const deleteUrlService = async (urlId, userId) => {
+    // A malformed id would crash the query, so treat it as "not found"
+    if (!mongoose.isValidObjectId(urlId)) throw new NotFoundError("Link not found");
+
+    const deleted = await deleteUrlByIdAndUser(urlId, userId);
+    // Same message whether the link doesn't exist or belongs to someone else
+    if (!deleted) throw new NotFoundError("Link not found");
 };

@@ -5,4 +5,6 @@ export const createShortUrl = (fullUrl) => api.post("/api/urls", { fullUrl });
 export const updateAlias = (id, customAlias) =>
     api.patch(`/api/urls/${id}/alias`, { customAlias });
 
-export const getMyUrls = () => api.get("/api/urls");
+// Returns { urls, stats, pagination } for one page
+export const getMyUrls = ({ page = 1, limit = 10 } = {}) =>
+    api.get("/api/urls", { params: { page, limit } });

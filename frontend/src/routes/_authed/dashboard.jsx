@@ -1,10 +1,17 @@
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { getMyUrls } from "../../api/urls";
 import { getErrorMessage } from "../../api/axios";
 import CopyButton from "../../components/CopyButton";
 
+const PAGE_SIZE = 10;
+
 export const Route = createFileRoute("/_authed/dashboard")({
+    // Anything that isn't a positive whole number becomes page 1
+    validateSearch: (search) => {
+        const page = Math.floor(Number(search.page));
+        return { page: Number.isFinite(page) && page > 0 ? page : 1 };
+    },
     component: Dashboard,
 });
 
@@ -14,14 +21,23 @@ const formatDate = (iso) =>
 const stripScheme = (url) => url.replace(/^https?:\/\//, "");
 
 function Dashboard() {
-    const { data: urls, isPending, isError, error, refetch, isFetching } = useQuery({
-        queryKey: ["my-urls"],
-        queryFn: async () => (await getMyUrls()).data.urls,
-        //refetchInterval: 10_000,        // check for new clicks every 10 seconds
-         refetchOnWindowFocus: "always"
+    const { page } = Route.useSearch();
+    const navigate = Route.useNavigate();
+
+    const { data, isPending, isError, error, refetch, isFetching, isPlaceholderData } = useQuery({
+        // Each page is cached separately, and creating or renaming a link invalidates all of them
+        queryKey: ["my-urls", page],
+        queryFn: async () => (await getMyUrls({ page, limit: PAGE_SIZE })).data,
+        placeholderData: keepPreviousData, // keep showing the old page while the next one loads
+        refetchOnWindowFocus: "always",
     });
 
-    const totalClicks = urls?.reduce((sum, u) => sum + u.clicks, 0) ?? 0;
+    const goToPage = (p) => navigate({ search: { page: p } });
+
+    const urls = data?.urls ?? [];
+    const stats = data?.stats;
+    const totalPages = data?.pagination.totalPages ?? 1;
+    const firstShown = (page - 1) * PAGE_SIZE + 1;
 
     return (
         <div className="max-w-5xl mx-auto px-4 py-10">
@@ -61,7 +77,8 @@ function Dashboard() {
                 </div>
             )}
 
-            {urls && urls.length === 0 && (
+            {/* No links at all */}
+            {stats && stats.totalLinks === 0 && (
                 <div className="mt-10 text-center bg-white border border-slate-200 rounded-xl py-14">
                     <p className="text-slate-600">You haven't created any links yet.</p>
                     <Link to="/" className="mt-3 inline-block text-blue-600 hover:underline">
@@ -70,20 +87,34 @@ function Dashboard() {
                 </div>
             )}
 
-            {urls && urls.length > 0 && (
+            {/* Page number is past the end, for example from an old bookmark */}
+            {stats && stats.totalLinks > 0 && urls.length === 0 && (
+                <div className="mt-10 text-center bg-white border border-slate-200 rounded-xl py-14">
+                    <p className="text-slate-600">There are no links on this page.</p>
+                    <button onClick={() => goToPage(1)} className="mt-3 text-blue-600 hover:underline">
+                        Go to page 1
+                    </button>
+                </div>
+            )}
+
+            {stats && urls.length > 0 && (
                 <>
                     <div className="mt-6 grid grid-cols-2 gap-4 sm:max-w-md">
                         <div className="bg-white border border-slate-200 rounded-xl p-4">
                             <p className="text-sm text-slate-500">Total links</p>
-                            <p className="text-2xl font-bold text-slate-900">{urls.length}</p>
+                            <p className="text-2xl font-bold text-slate-900">{stats.totalLinks}</p>
                         </div>
                         <div className="bg-white border border-slate-200 rounded-xl p-4">
                             <p className="text-sm text-slate-500">Total clicks</p>
-                            <p className="text-2xl font-bold text-slate-900">{totalClicks}</p>
+                            <p className="text-2xl font-bold text-slate-900">{stats.totalClicks}</p>
                         </div>
                     </div>
 
-                    <div className="mt-6 bg-white border border-slate-200 rounded-xl overflow-x-auto">
+                    <div
+                        className={`mt-6 bg-white border border-slate-200 rounded-xl overflow-x-auto transition-opacity ${
+                            isPlaceholderData ? "opacity-60" : ""
+                        }`}
+                    >
                         <table className="w-full text-sm">
                             <thead className="bg-slate-50 text-left text-slate-500">
                                 <tr>
@@ -130,6 +161,31 @@ function Dashboard() {
                                 ))}
                             </tbody>
                         </table>
+                    </div>
+
+                    <div className="mt-4 flex items-center justify-between gap-4 text-sm text-slate-500">
+                        <p>
+                            Showing {firstShown}-{firstShown + urls.length - 1} of {stats.totalLinks}
+                        </p>
+                        <div className="flex items-center gap-2">
+                            <button
+                                onClick={() => goToPage(page - 1)}
+                                disabled={page <= 1}
+                                className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-slate-700 hover:bg-slate-50 disabled:opacity-40"
+                            >
+                                Previous
+                            </button>
+                            <span>
+                                Page {page} of {totalPages}
+                            </span>
+                            <button
+                                onClick={() => goToPage(page + 1)}
+                                disabled={page >= totalPages}
+                                className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-slate-700 hover:bg-slate-50 disabled:opacity-40"
+                            >
+                                Next
+                            </button>
+                        </div>
                     </div>
                 </>
             )}

@@ -4,7 +4,8 @@ import {
     create_short_url,
     get_my_urls,
     redirect_url,
-    update_alias
+    update_alias,
+    delete_url
 } from "../controllers/url.controller.js";
 import { authMiddleware, optionalAuth } from "../middlewares/auth.middleware.js";
 
@@ -20,6 +21,7 @@ export const apiRouter = express.Router();
 apiRouter.post("/", optionalAuth, createLimiter, create_short_url);
 apiRouter.get("/", authMiddleware, get_my_urls);
 apiRouter.patch("/:id/alias", authMiddleware, update_alias);
+apiRouter.delete("/:id", authMiddleware, delete_url);
 
 
 export const redirectRouter = express.Router();
