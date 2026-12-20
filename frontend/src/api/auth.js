@@ -3,6 +3,9 @@ import api from "./axios";
 export const resendVerification = (email) =>
     api.post("/api/auth/resend-verification", { email });
 
+export const verifyEmail = (token) =>
+    api.get(`/api/auth/profileverify/${token}`);
+
 export const forgotPassword = (email) =>
     api.post('/api/auth/forgot-password',{email});
 

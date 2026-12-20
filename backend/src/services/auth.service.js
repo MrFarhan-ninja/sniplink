@@ -23,7 +23,8 @@ const sendVerification = async (user) => {
     const { unHashedToken } = user.generateEmailVerificationToken();
     await user.save();
 
-    const link = `${config.APP_URL}/api/auth/profileverify/${unHashedToken}`;
+    // const link = `${config.APP_URL}/api/auth/profileverify/${unHashedToken}`;
+    const link = `${config.FRONTEND_URL}/verify-email/${unHashedToken}`;
     try {
         await sendVerificationEmail(user.email, link);
     } catch (err) {
