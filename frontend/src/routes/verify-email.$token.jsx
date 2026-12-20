@@ -15,8 +15,7 @@ function VerifyEmail() {
     const called = useRef(false);
 
     useEffect(() => {
-        // The token works only once. In development, StrictMode runs effects twice,
-        // and the second call would fail and overwrite the success message.
+        
         if (called.current) return;
         called.current = true;
 

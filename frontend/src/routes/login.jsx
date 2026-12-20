@@ -44,9 +44,9 @@ function Login() {
         setSubmitting(true);
         try {
             await login(form.email.trim(), form.password);
-             // becomes /dashboard once that page exists
+             
         } catch (err) {
-            // Backend sends 403 when the password is right but the email isn't verified
+            
             if (err.response?.status === 403) setNeedsVerification(true);
             setServerError(getErrorMessage(err));
         } finally {

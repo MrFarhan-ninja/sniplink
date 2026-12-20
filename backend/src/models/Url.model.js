@@ -36,8 +36,7 @@ const urlSchema = new mongoose.Schema({
 
 
 urlSchema.index({ user: 1, createdAt: -1 });
-// expireAfterSeconds: 0 means "delete when the date in expiresAt arrives".
-// Documents without expiresAt (all user-owned links) are never touched.
+
 urlSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
 
 urlSchema.set("toJSON",{

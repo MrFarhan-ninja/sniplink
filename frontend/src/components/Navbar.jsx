@@ -22,7 +22,7 @@ export default function Navbar() {
                 </Link>
 
                 <div className="flex items-center gap-1">
-                    {/* While the first session check runs, show nothing instead of flashing Login */}
+                    
                     {loading ? null : user ? (
                         <>
                             <Link

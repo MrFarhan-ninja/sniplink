@@ -5,10 +5,10 @@ const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
     const [user, setUser] = useState(null);
-    // true until the first "who am I?" check finishes, so pages don't flash the login screen
+    
     const [loading, setLoading] = useState(true);
 
-    // 1. On page load, ask the backend if the cookies still belong to a valid session
+    
     useEffect(() => {
         let cancelled = false;
 
@@ -24,7 +24,7 @@ export function AuthProvider({ children }) {
             });
 
         return () => {
-            cancelled = true; // StrictMode runs effects twice in development
+            cancelled = true; 
         };
     }, []);
 
@@ -63,7 +63,7 @@ export function AuthProvider({ children }) {
     return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
-// eslint-disable-next-line react-refresh/only-export-components
+
 export function useAuth() {
     const ctx = useContext(AuthContext);
     if (!ctx) throw new Error("useAuth must be used inside <AuthProvider>");

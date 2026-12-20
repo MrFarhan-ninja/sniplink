@@ -22,19 +22,20 @@ const config = {
     MAILTRAP_USER: process.env.MAILTRAP_USER,
     MAILTRAP_PASS: process.env.MAILTRAP_PASS,
     MAILTRAP_SENDER: process.env.MAILTRAP_SENDER,
+    BREVO_API_KEY: process.env.BREVO_API_KEY,
+MAIL_FROM_EMAIL: process.env.MAIL_FROM_EMAIL,
+MAIL_FROM_NAME: process.env.MAIL_FROM_NAME || "SnipLink",
 };
 
 // Fail fast at startup instead of with confusing errors later
-const required = [
-    "MONGO_URI",
-    "ACCESS_TOKEN_SECRET",
-    "REFRESH_TOKEN_SECRET",
-    "MAILTRAP_HOST",
-    "MAILTRAP_PORT",
-    "MAILTRAP_USER",
-    "MAILTRAP_PASS",
-    "MAILTRAP_SENDER",
-];
+const required = ["MONGO_URI", "ACCESS_TOKEN_SECRET", "REFRESH_TOKEN_SECRET"];
+
+// Email: Brevo in production, Mailtrap SMTP in local development
+if (config.BREVO_API_KEY) {
+    required.push("MAIL_FROM_EMAIL");
+} else {
+    required.push("MAILTRAP_HOST", "MAILTRAP_PORT", "MAILTRAP_USER", "MAILTRAP_PASS", "MAILTRAP_SENDER");
+}
 const missing = required.filter((key) => !config[key]);
 if (missing.length) {
     throw new Error(`Missing environment variables: ${missing.join(", ")}`);

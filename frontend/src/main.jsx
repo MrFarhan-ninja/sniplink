@@ -8,7 +8,7 @@ import "./index.css";
 
 const queryClient = new QueryClient({
     defaultOptions: {
-        // axios.js already handles 401 refreshes, so a failed query is a real failure
+        
         queries: { staleTime: 30_000, retry: false },
     },
 });
@@ -20,11 +20,11 @@ function App() {
 
     useEffect(() => {
         if (auth.loading) return;
-        router.invalidate(); // re-run the route guards whenever login or logout happens
-        if (!auth.user) queryClient.clear(); // never show the previous user's data
+        router.invalidate(); 
+        if (!auth.user) queryClient.clear();
     }, [auth.user, auth.loading]);
 
-    // Wait for the first "who am I?" check, so guards never run with an unknown user
+    
     if (auth.loading) {
         return <div className="min-h-screen grid place-items-center text-slate-500">Loading...</div>;
     }

@@ -17,7 +17,7 @@ const SHORT_HOST = import.meta.env.VITE_API_URL
 ? new URL(import.meta.env.VITE_API_URL).host : window.location.host
 const ALIAS_REGEX = /^[a-zA-Z0-9_-]{3,30}$/;
 
-// People often paste "google.com" without the scheme. The backend needs it, so add it.
+
 const normalizeUrl = (value) => {
     const v = value.trim();
     return /^[a-z][a-z0-9+.-]*:/i.test(v) ? v : `https://${v}`;
@@ -78,8 +78,7 @@ function Home() {
 
         setSubmitting(true);
         try {
-            // The backend treats an expired login as a guest and saves the link without an owner.
-            // A quick /me call lets axios refresh the session first, so the link lands in the account.
+           
             if (user) await api.get("/api/auth/me").catch(() => {});
 
             const res = await createShortUrl(normalizeUrl(fullUrl));
@@ -107,7 +106,7 @@ function Home() {
 
         setSaving(true);
         try {
-            // Same reason as above: make sure the session is fresh so ownership is correct
+            
             await api.get("/api/auth/me").catch(() => {});
             const res = await updateAlias(result.id, value);
             setResult(res.data.url);

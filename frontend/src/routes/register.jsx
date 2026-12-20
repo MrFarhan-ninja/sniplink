@@ -9,7 +9,7 @@ export const Route = createFileRoute("/register")({
     component: Register,
 });
 
-// Same rules as the backend, so mistakes are caught before a request is sent
+
 const validate = ({ userName, email, password }) => {
     const errors = {};
     if (userName.trim().length < 3) errors.userName = "At least 3 characters";
@@ -26,7 +26,7 @@ function Register() {
     const [submitting, setSubmitting] = useState(false);
     const [done, setDone] = useState(false);
 
-    // Already logged in? No reason to see the signup form
+
     if (!loading && user) return <Navigate to="/" />;
 
     const handleChange = (e) => {

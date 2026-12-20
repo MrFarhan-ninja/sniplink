@@ -116,10 +116,7 @@ export const resolveShortUrlService = async (shortCode) => {
     return urlDoc.fullUrl;
 };
 
-// export const getUserUrlsService = (userId) => findUrlsByUser(userId);
 
-
-// Turns query-string input into safe numbers. Anything invalid falls back to a default.
 const toPositiveInt = (value, fallback) => {
     const n = Number.parseInt(value, 10);
     return Number.isFinite(n) && n > 0 ? n : fallback;
@@ -127,7 +124,7 @@ const toPositiveInt = (value, fallback) => {
 
 export const getUserUrlsService = async (userId, { page, limit } = {}) => {
     const safePage = toPositiveInt(page, 1);
-    // The cap stops someone asking for ?limit=1000000 and pulling everything at once
+    
     const safeLimit = Math.min(toPositiveInt(limit, DEFAULT_PAGE_SIZE), MAX_PAGE_SIZE);
 
     // Both queries are independent, so they run at the same time
@@ -153,9 +150,9 @@ export const updateAliasService = async (urlId, userId, customAlias) => {
         throw new BadRequestError("customAlias is required");
     }
     const alias = customAlias.trim();
-    validateAlias(alias); // same rules as before: 3 to 30 characters, not reserved
+    validateAlias(alias); 
 
-    // A malformed id would crash the query, so treat it as "not found"
+    
     if (!mongoose.isValidObjectId(urlId)) throw new NotFoundError("Link not found");
 
     try {
@@ -171,10 +168,10 @@ export const updateAliasService = async (urlId, userId, customAlias) => {
 
 
 export const deleteUrlService = async (urlId, userId) => {
-    // A malformed id would crash the query, so treat it as "not found"
+
     if (!mongoose.isValidObjectId(urlId)) throw new NotFoundError("Link not found");
 
     const deleted = await deleteUrlByIdAndUser(urlId, userId);
-    // Same message whether the link doesn't exist or belongs to someone else
+    
     if (!deleted) throw new NotFoundError("Link not found");
 };

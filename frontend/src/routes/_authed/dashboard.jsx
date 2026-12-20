@@ -1,5 +1,4 @@
 
-
 import { useState } from "react";
 import { keepPreviousData, useQuery,useMutation,useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
@@ -10,7 +9,7 @@ import CopyButton from "../../components/CopyButton";
 const PAGE_SIZE = 10;
 
 export const Route = createFileRoute("/_authed/dashboard")({
-    // Anything that isn't a positive whole number becomes page 1
+    
     validateSearch: (search) => {
         const page = Math.floor(Number(search.page));
         return { page: Number.isFinite(page) && page > 0 ? page : 1 };
@@ -28,14 +27,14 @@ function Dashboard() {
     const navigate = Route.useNavigate();
 
     const queryClient = useQueryClient();
-const [confirmId, setConfirmId] = useState(null); // which row is asking "are you sure?"
+const [confirmId, setConfirmId] = useState(null); 
 const [deleteError, setDeleteError] = useState("");
 
     const { data, isPending, isError, error, refetch, isFetching, isPlaceholderData } = useQuery({
-        // Each page is cached separately, and creating or renaming a link invalidates all of them
+        
         queryKey: ["my-urls", page],
         queryFn: async () => (await getMyUrls({ page, limit: PAGE_SIZE })).data,
-        placeholderData: keepPreviousData, // keep showing the old page while the next one loads
+        placeholderData: keepPreviousData, 
         refetchOnWindowFocus: "always",
     });
 
@@ -55,14 +54,14 @@ const [deleteError, setDeleteError] = useState("");
     onSuccess: () => {
         setConfirmId(null);
         setDeleteError("");
-        // Deleted the only link on this page? Step back one page, or we'd land on an empty one
+        
         if (urls.length === 1 && page > 1) goToPage(page - 1);
     },
     onError: (err) => {
         setConfirmId(null);
         setDeleteError(getErrorMessage(err));
     },
-    // Success or failure, reload from the server so the table and totals are true
+    
     onSettled: () => queryClient.invalidateQueries({ queryKey: ["my-urls"] }),
 });
 
@@ -110,7 +109,7 @@ const [deleteError, setDeleteError] = useState("");
     </div>
 )}
 
-            {/* No links at all */}
+            
             {stats && stats.totalLinks === 0 && (
                 <div className="mt-10 text-center bg-white border border-slate-200 rounded-xl py-14">
                     <p className="text-slate-600">You haven't created any links yet.</p>
@@ -120,7 +119,7 @@ const [deleteError, setDeleteError] = useState("");
                 </div>
             )}
 
-            {/* Page number is past the end, for example from an old bookmark */}
+            
             {stats && stats.totalLinks > 0 && urls.length === 0 && (
                 <div className="mt-10 text-center bg-white border border-slate-200 rounded-xl py-14">
                     <p className="text-slate-600">There are no links on this page.</p>

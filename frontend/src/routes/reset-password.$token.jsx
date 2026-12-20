@@ -36,8 +36,7 @@ function ResetPassword() {
         setSubmitting(true);
         try {
             await resetPassword(token, form.password);
-            // The backend just ended every session. Tell AuthContext (it listens
-            // for this event) so the navbar stops showing a logged-in user.
+            
             window.dispatchEvent(new Event("auth:expired"));
             setDone(true);
             setTimeout(() => navigate({ to: "/login" }), 2500);
