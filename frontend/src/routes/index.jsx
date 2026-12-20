@@ -22,6 +22,24 @@ const normalizeUrl = (value) => {
     return /^[a-z][a-z0-9+.-]*:/i.test(v) ? v : `https://${v}`;
 };
 
+const formatExpiry = (iso) =>
+    new Date(iso).toLocaleString(undefined, {
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+        hour: "numeric",
+        minute: "2-digit",
+    });
+
+// "in 2 days", "in 5 hours", "in under an hour"
+const timeLeft = (iso) => {
+    const hours = (new Date(iso) - Date.now()) / 36e5;
+    if (hours >= 47) return `in ${Math.round(hours / 24)} days`;
+    if (hours >= 24) return "in 1 day";
+    if (hours >= 1.5) return `in ${Math.round(hours)} hours`;
+    return hours > 0 ? "in under an hour" : "soon";
+};
+
 function Home() {
     const { user } = useAuth();
     const queryClient = useQueryClient();
@@ -171,7 +189,7 @@ function Home() {
                     <p className="mt-2 text-xs text-slate-400 truncate">Points to {result.fullUrl}</p>
 
                     <div className="mt-4 border-t border-slate-100 pt-4">
-                        {!user ? (
+                        {/* {!user ? (
                             <p className="text-sm text-slate-500">
                                 Want a custom name and click counts?{" "}
                                 <Link to="/register" className="text-blue-600 hover:underline">
@@ -182,7 +200,32 @@ function Home() {
                                     log in
                                 </Link>{" "}
                                 before shortening, so your links are saved.
-                            </p>
+                            </p> */}
+
+
+                            {!user ? (
+    <div className="space-y-2">
+        {result.expiresAt && (
+            <p className="text-sm text-amber-800 bg-amber-50 rounded-md px-3 py-2">
+                This link expires <strong>{timeLeft(result.expiresAt)}</strong>, on{" "}
+                {formatExpiry(result.expiresAt)}. After that it stops working.
+            </p>
+        )}
+        <p className="text-sm text-slate-500">
+            Want links that never expire, a custom name and click counts?{" "}
+            <Link to="/register" className="text-blue-600 hover:underline">
+                Create a free account
+            </Link>{" "}
+            or{" "}
+            <Link to="/login" className="text-blue-600 hover:underline">
+                log in
+            </Link>{" "}
+            before shortening.
+        </p>
+    </div>
+
+
+
                         ) : editing ? (
                             <form onSubmit={handleSaveAlias} noValidate className="space-y-3">
                                 <label htmlFor="alias" className="block text-sm font-medium text-slate-700">

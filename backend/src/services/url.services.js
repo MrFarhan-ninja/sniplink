@@ -82,7 +82,7 @@ export const createShortUrlService = async (fullUrl, customAlias, userId = null)
             throw new ConflictError("That alias is already taken");
         }
         try {
-            return await createUrl({ fullUrl: cleanUrl, shortCode: alias, isCustom: true, user: userId });
+            return await createUrl({ fullUrl: cleanUrl, shortCode: alias, isCustom: true, user: userId ,expiresAt:expiryFor(userId)});
         } catch (err) {
             
             if (isDuplicateKey(err)) throw new ConflictError("That alias is already taken");
@@ -96,7 +96,7 @@ export const createShortUrlService = async (fullUrl, customAlias, userId = null)
         if (await findUrlByShortCode(shortCode)) continue;
 
         try {
-            return await createUrl({ fullUrl: cleanUrl, shortCode, user: userId });
+            return await createUrl({ fullUrl: cleanUrl, shortCode, user: userId,expiresAt:expiryFor(userId) });
         } catch (err) {
             if (isDuplicateKey(err)) continue;
             throw err;

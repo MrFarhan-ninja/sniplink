@@ -17,6 +17,7 @@ const toResponse = (urlDoc) => ({
     shortUrl: `${config.APP_URL}/${urlDoc.shortCode}`,
     clicks: urlDoc.clicks,
     isCustom: urlDoc.isCustom,
+     expiresAt: urlDoc.expiresAt ?? null,
     createdAt: urlDoc.createdAt,
 });
 

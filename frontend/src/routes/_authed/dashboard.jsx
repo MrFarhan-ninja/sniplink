@@ -1,6 +1,9 @@
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+
+
+import { useState } from "react";
+import { keepPreviousData, useQuery,useMutation,useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { getMyUrls } from "../../api/urls";
+import { getMyUrls,deleteUrl } from "../../api/urls";
 import { getErrorMessage } from "../../api/axios";
 import CopyButton from "../../components/CopyButton";
 
@@ -24,6 +27,10 @@ function Dashboard() {
     const { page } = Route.useSearch();
     const navigate = Route.useNavigate();
 
+    const queryClient = useQueryClient();
+const [confirmId, setConfirmId] = useState(null); // which row is asking "are you sure?"
+const [deleteError, setDeleteError] = useState("");
+
     const { data, isPending, isError, error, refetch, isFetching, isPlaceholderData } = useQuery({
         // Each page is cached separately, and creating or renaming a link invalidates all of them
         queryKey: ["my-urls", page],
@@ -32,12 +39,32 @@ function Dashboard() {
         refetchOnWindowFocus: "always",
     });
 
-    const goToPage = (p) => navigate({ search: { page: p } });
+    const goToPage = (p) => {
 
+        setConfirmId(null)
+
+         navigate({ search: { page: p } });
+    }
     const urls = data?.urls ?? [];
     const stats = data?.stats;
     const totalPages = data?.pagination.totalPages ?? 1;
     const firstShown = (page - 1) * PAGE_SIZE + 1;
+
+    const deleteMutation = useMutation({
+    mutationFn: (id) => deleteUrl(id),
+    onSuccess: () => {
+        setConfirmId(null);
+        setDeleteError("");
+        // Deleted the only link on this page? Step back one page, or we'd land on an empty one
+        if (urls.length === 1 && page > 1) goToPage(page - 1);
+    },
+    onError: (err) => {
+        setConfirmId(null);
+        setDeleteError(getErrorMessage(err));
+    },
+    // Success or failure, reload from the server so the table and totals are true
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ["my-urls"] }),
+});
 
     return (
         <div className="max-w-5xl mx-auto px-4 py-10">
@@ -76,6 +103,12 @@ function Dashboard() {
                     </button>
                 </div>
             )}
+
+            {deleteError && (
+    <div role="alert" className="mt-6 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">
+        {deleteError}
+    </div>
+)}
 
             {/* No links at all */}
             {stats && stats.totalLinks === 0 && (
@@ -154,9 +187,74 @@ function Dashboard() {
                                         <td className="px-4 py-3 whitespace-nowrap text-slate-500">
                                             {formatDate(u.createdAt)}
                                         </td>
-                                        <td className="px-4 py-3 text-right">
+                                        {/* <td className="px-4 py-3 text-right">
                                             <CopyButton text={u.shortUrl} />
-                                        </td>
+                                        </td> */}
+
+
+                                            <td className="px-4 py-3 text-right whitespace-nowrap">
+    {confirmId === u.id ? (
+        <span className="inline-flex items-center gap-2">
+            <span className="text-xs text-slate-500">Delete for good?</span>
+            <button
+                onClick={() => deleteMutation.mutate(u.id)}
+                disabled={deleteMutation.isPending}
+                className="rounded-md bg-red-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-60"
+            >
+                {deleteMutation.isPending ? "Deleting..." : "Yes, delete"}
+            </button>
+            <button
+                onClick={() => setConfirmId(null)}
+                disabled={deleteMutation.isPending}
+                className="rounded-md px-3 py-1.5 text-sm text-slate-600 hover:bg-slate-100"
+            >
+                Cancel
+            </button>
+        </span>
+    ) : (
+        <span className="inline-flex items-center gap-2">
+            <CopyButton text={u.shortUrl} />
+            <button
+                onClick={() => {
+                    setDeleteError("");
+                    setConfirmId(u.id);
+                }}
+                className="rounded-md border border-slate-300 px-3 py-1.5 text-sm text-red-600 hover:bg-red-50"
+            >
+                Delete
+            </button>
+        </span>
+    )}
+</td>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
                                     </tr>
                                 ))}
                             </tbody>
