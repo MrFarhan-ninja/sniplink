@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { createFileRoute, Link, Navigate, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, Navigate, } from "@tanstack/react-router";
 import { useAuth } from "../context/AuthContext";
 import { getErrorMessage } from "../api/axios";
 import { resendVerification } from "../api/auth";
@@ -12,7 +12,7 @@ export const Route = createFileRoute("/login")({
 
 function Login() {
     const { user, loading, login } = useAuth();
-    const navigate = useNavigate();
+    
 
     const [form, setForm] = useState({ email: "", password: "" });
     const [errors, setErrors] = useState({});
@@ -23,7 +23,7 @@ function Login() {
     const [resending, setResending] = useState(false);
 
     // Already logged in? Skip the form
-    if (!loading && user) return <Navigate to="/" />;
+    if (!loading && user) return <Navigate to="/dashboard" />;
 
     const handleChange = (e) => {
         setForm((f) => ({ ...f, [e.target.name]: e.target.value }));
@@ -44,7 +44,7 @@ function Login() {
         setSubmitting(true);
         try {
             await login(form.email.trim(), form.password);
-            navigate({ to: "/" }); // becomes /dashboard once that page exists
+             // becomes /dashboard once that page exists
         } catch (err) {
             // Backend sends 403 when the password is right but the email isn't verified
             if (err.response?.status === 403) setNeedsVerification(true);

@@ -1,11 +1,10 @@
-import * as React from 'react'
-import { Outlet,Link, createRootRoute } from '@tanstack/react-router'
-import Navbar from '../components/Navbar'
+import { createRootRouteWithContext, Link, Outlet } from "@tanstack/react-router";
+import Navbar from "../components/Navbar";
 
-export const Route = createRootRoute({
-  component: RootLayout,
-  notFoundComponent : NotFound
-})
+export const Route = createRootRouteWithContext()({
+    component: RootLayout,
+    notFoundComponent: NotFound,
+});
 
 function RootLayout() {
     return (

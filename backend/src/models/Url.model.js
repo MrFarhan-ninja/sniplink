@@ -26,11 +26,13 @@ const urlSchema = new mongoose.Schema({
         type:mongoose.Schema.Types.ObjectId,
         ref:"User",
         default:null,
-        index:true,
+        
     }
 },
 {timestamps:true})
 
+
+urlSchema.index({ user: 1, createdAt: -1 });
 
 urlSchema.set("toJSON",{
     transform:(doc,ret)=>{

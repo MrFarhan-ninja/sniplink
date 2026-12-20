@@ -1,9 +1,12 @@
+import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useAuth } from "../context/AuthContext";
 import api, { getErrorMessage } from "../api/axios";
-import { createShortUrl } from "../api/urls";
+import { createShortUrl, updateAlias } from "../api/urls";
 import CopyButton from "../components/CopyButton";
+
+
 
 export const Route = createFileRoute("/")({
     component: Home,
@@ -21,50 +24,81 @@ const normalizeUrl = (value) => {
 
 function Home() {
     const { user } = useAuth();
-
+    const queryClient = useQueryClient();
+    // Step 1: create the short link
     const [fullUrl, setFullUrl] = useState("");
-    const [alias, setAlias] = useState("");
-    const [showAlias, setShowAlias] = useState(false);
-    const [errors, setErrors] = useState({});
+    const [urlError, setUrlError] = useState("");
     const [serverError, setServerError] = useState("");
     const [submitting, setSubmitting] = useState(false);
     const [result, setResult] = useState(null);
 
+    // Step 2: customize it afterwards
+    const [editing, setEditing] = useState(false);
+    const [alias, setAlias] = useState("");
+    const [aliasError, setAliasError] = useState("");
+    const [saving, setSaving] = useState(false);
+    const [renamed, setRenamed] = useState(false);
+
+    const closeEditor = () => {
+        setEditing(false);
+        setAlias("");
+        setAliasError("");
+    };
+
     const handleSubmit = async (e) => {
         e.preventDefault();
         setServerError("");
-        setResult(null);
+        setUrlError("");
 
-        const found = {};
-        if (!fullUrl.trim()) {
-            found.fullUrl = "Paste a link to shorten";
-        } else {
-            try {
-                new URL(normalizeUrl(fullUrl));
-            } catch {
-                found.fullUrl = "That doesn't look like a valid link";
-            }
+        if (!fullUrl.trim()) return setUrlError("Paste a link to shorten");
+        try {
+            new URL(normalizeUrl(fullUrl));
+        } catch {
+            return setUrlError("That doesn't look like a valid link");
         }
-        if (showAlias && alias && !ALIAS_REGEX.test(alias)) {
-            found.alias = "3 to 30 characters: letters, numbers, - or _";
-        }
-        if (Object.keys(found).length) return setErrors(found);
-        setErrors({});
 
         setSubmitting(true);
         try {
             // The backend treats an expired login as a guest and saves the link without an owner.
-            // A quick /me call first lets axios refresh the session, so the link lands in the account.
+            // A quick /me call lets axios refresh the session first, so the link lands in the account.
             if (user) await api.get("/api/auth/me").catch(() => {});
 
-            const res = await createShortUrl(normalizeUrl(fullUrl), showAlias ? alias.trim() : "");
+            const res = await createShortUrl(normalizeUrl(fullUrl));
             setResult(res.data.url);
+            queryClient.invalidateQueries({ queryKey: ["my-urls"] });
+            setRenamed(false);
+            closeEditor();
             setFullUrl("");
-            setAlias("");
         } catch (err) {
+            setResult(null);
             setServerError(getErrorMessage(err));
         } finally {
             setSubmitting(false);
+        }
+    };
+
+    const handleSaveAlias = async (e) => {
+        e.preventDefault();
+        setAliasError("");
+
+        const value = alias.trim();
+        if (!ALIAS_REGEX.test(value)) {
+            return setAliasError("3 to 30 characters: letters, numbers, - or _");
+        }
+
+        setSaving(true);
+        try {
+            // Same reason as above: make sure the session is fresh so ownership is correct
+            await api.get("/api/auth/me").catch(() => {});
+            const res = await updateAlias(result.id, value);
+            setResult(res.data.url);
+            queryClient.invalidateQueries({ queryKey: ["my-urls"] });
+            setRenamed(true);
+            closeEditor();
+        } catch (err) {
+            setAliasError(getErrorMessage(err));
+        } finally {
+            setSaving(false);
         }
     };
 
@@ -80,85 +114,49 @@ function Home() {
             <form
                 onSubmit={handleSubmit}
                 noValidate
-                className="mt-8 bg-white border border-slate-200 rounded-xl shadow-sm p-5 space-y-4"
+                className="mt-8 bg-white border border-slate-200 rounded-xl shadow-sm p-5"
             >
-                <div>
-                    <label htmlFor="fullUrl" className="block text-sm font-medium text-slate-700">
-                        Your long link
-                    </label>
+                <label htmlFor="fullUrl" className="block text-sm font-medium text-slate-700">
+                    Your long link
+                </label>
+                <div className="mt-1 flex flex-col sm:flex-row gap-3">
                     <input
                         id="fullUrl"
                         value={fullUrl}
                         onChange={(e) => {
                             setFullUrl(e.target.value);
-                            setErrors((er) => ({ ...er, fullUrl: undefined }));
+                            setUrlError("");
                         }}
                         placeholder="https://example.com/a/very/long/link"
-                        aria-invalid={!!errors.fullUrl}
-                        className={`mt-1 w-full rounded-md border px-3 py-2.5 text-sm outline-none focus:ring-2 ${
-                            errors.fullUrl
+                        aria-invalid={!!urlError}
+                        className={`flex-1 rounded-md border px-3 py-2.5 text-sm outline-none focus:ring-2 ${
+                            urlError
                                 ? "border-red-400 focus:ring-red-200"
                                 : "border-slate-300 focus:border-blue-500 focus:ring-blue-100"
                         }`}
                     />
-                    {errors.fullUrl && <p className="mt-1 text-xs text-red-600">{errors.fullUrl}</p>}
-                </div>
-
-                {showAlias ? (
-                    <div>
-                        <label htmlFor="alias" className="block text-sm font-medium text-slate-700">
-                            Custom alias <span className="text-slate-400 font-normal">(optional)</span>
-                        </label>
-                        <div className="mt-1 flex">
-                            <span className="inline-flex items-center rounded-l-md border border-r-0 border-slate-300 bg-slate-50 px-3 text-sm text-slate-500">
-                                {SHORT_HOST}/
-                            </span>
-                            <input
-                                id="alias"
-                                value={alias}
-                                onChange={(e) => {
-                                    setAlias(e.target.value);
-                                    setErrors((er) => ({ ...er, alias: undefined }));
-                                }}
-                                placeholder="my-link"
-                                aria-invalid={!!errors.alias}
-                                className={`w-full rounded-r-md border px-3 py-2.5 text-sm outline-none focus:ring-2 ${
-                                    errors.alias
-                                        ? "border-red-400 focus:ring-red-200"
-                                        : "border-slate-300 focus:border-blue-500 focus:ring-blue-100"
-                                }`}
-                            />
-                        </div>
-                        {errors.alias && <p className="mt-1 text-xs text-red-600">{errors.alias}</p>}
-                    </div>
-                ) : (
                     <button
-                        type="button"
-                        onClick={() => setShowAlias(true)}
-                        className="text-sm text-blue-600 hover:underline"
+                        type="submit"
+                        disabled={submitting}
+                        className="rounded-md bg-blue-600 px-6 py-2.5 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-60"
                     >
-                        + Use a custom alias
+                        {submitting ? "Shortening..." : "Shorten"}
                     </button>
-                )}
-
+                </div>
+                {urlError && <p className="mt-1 text-xs text-red-600">{urlError}</p>}
                 {serverError && (
-                    <p role="alert" className="text-sm text-red-600 bg-red-50 rounded-md px-3 py-2">
+                    <p role="alert" className="mt-3 text-sm text-red-600 bg-red-50 rounded-md px-3 py-2">
                         {serverError}
                     </p>
                 )}
-
-                <button
-                    type="submit"
-                    disabled={submitting}
-                    className="w-full rounded-md bg-blue-600 py-2.5 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-60"
-                >
-                    {submitting ? "Shortening..." : "Shorten link"}
-                </button>
             </form>
 
             {result && (
                 <div role="status" className="mt-6 bg-white border border-green-200 rounded-xl p-5">
-                    <p className="text-sm font-medium text-green-700">Your short link is ready</p>
+                    <p className="text-sm font-medium text-green-700">
+                        {renamed ? "Alias updated" : "Your short link is ready"}
+                    </p>
+
                     <div className="mt-2 flex items-center gap-3">
                         <a
                             href={result.shortUrl}
@@ -172,19 +170,76 @@ function Home() {
                     </div>
                     <p className="mt-2 text-xs text-slate-400 truncate">Points to {result.fullUrl}</p>
 
-                    {!user && (
-                        <p className="mt-3 text-sm text-slate-500 border-t border-slate-100 pt-3">
-                            Want to see how many people click it?{" "}
-                            <Link to="/register" className="text-blue-600 hover:underline">
-                                Create a free account
-                            </Link>{" "}
-                            or{" "}
-                            <Link to="/login" className="text-blue-600 hover:underline">
-                                log in
-                            </Link>{" "}
-                            before shortening, so links are saved to your dashboard.
-                        </p>
-                    )}
+                    <div className="mt-4 border-t border-slate-100 pt-4">
+                        {!user ? (
+                            <p className="text-sm text-slate-500">
+                                Want a custom name and click counts?{" "}
+                                <Link to="/register" className="text-blue-600 hover:underline">
+                                    Create a free account
+                                </Link>{" "}
+                                or{" "}
+                                <Link to="/login" className="text-blue-600 hover:underline">
+                                    log in
+                                </Link>{" "}
+                                before shortening, so your links are saved.
+                            </p>
+                        ) : editing ? (
+                            <form onSubmit={handleSaveAlias} noValidate className="space-y-3">
+                                <label htmlFor="alias" className="block text-sm font-medium text-slate-700">
+                                    Custom alias
+                                </label>
+                                <div className="flex">
+                                    <span className="inline-flex items-center rounded-l-md border border-r-0 border-slate-300 bg-slate-50 px-3 text-sm text-slate-500">
+                                        {SHORT_HOST}/
+                                    </span>
+                                    <input
+                                        id="alias"
+                                        autoFocus
+                                        value={alias}
+                                        onChange={(e) => {
+                                            setAlias(e.target.value);
+                                            setAliasError("");
+                                        }}
+                                        placeholder="my-link"
+                                        aria-invalid={!!aliasError}
+                                        className={`w-full rounded-r-md border px-3 py-2 text-sm outline-none focus:ring-2 ${
+                                            aliasError
+                                                ? "border-red-400 focus:ring-red-200"
+                                                : "border-slate-300 focus:border-blue-500 focus:ring-blue-100"
+                                        }`}
+                                    />
+                                </div>
+                                {aliasError && <p className="text-xs text-red-600">{aliasError}</p>}
+                                <p className="text-xs text-amber-700 bg-amber-50 rounded-md px-3 py-2">
+                                    The link above will stop working once you save. Share the new one.
+                                </p>
+                                <div className="flex gap-2">
+                                    <button
+                                        type="submit"
+                                        disabled={saving}
+                                        className="rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-60"
+                                    >
+                                        {saving ? "Saving..." : "Save alias"}
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={closeEditor}
+                                        className="rounded-md px-4 py-2 text-sm text-slate-600 hover:bg-slate-100"
+                                    >
+                                        Cancel
+                                    </button>
+                                </div>
+                            </form>
+                        ) : (
+                            <button
+                                type="button"
+                                onClick={() => setEditing(true)}
+                                className="text-sm font-medium text-blue-600 hover:underline"
+                            >
+                                Customize this link
+                            </button>
+                        )}
+                    </div>
                 </div>
             )}
         </div>

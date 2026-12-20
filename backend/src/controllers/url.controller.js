@@ -36,11 +36,16 @@ export const create_short_url = wrapAsync(async (req, res) => {
 });
 
 export const get_my_urls = wrapAsync(async (req, res) => {
-    const urls = await getUserUrlsService(req.user._id);
+    const { urls, stats, pagination } = await getUserUrlsService(req.user._id, {
+        page: req.query.page,
+        limit: req.query.limit,
+    });
 
     res.status(200).json({
         success: true,
-        count: urls.length,
+        count: urls.length, // links on THIS page
+        stats,              // totals across all pages
+        pagination,
         urls: urls.map(toResponse),
     });
 });

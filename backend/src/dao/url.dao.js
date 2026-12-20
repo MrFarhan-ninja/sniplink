@@ -28,5 +28,22 @@ export const incrementClicksByShortCode = (shortCode) =>
     );
 
 
-export const findUrlsByUser = (userId) =>
-    Url.find({ user: userId }).sort({ createdAt: -1 });
+// One page of a user's links, newest first.
+// .lean() returns plain objects, which is lighter than full Mongoose documents.
+// _id is a tie-breaker, so links created in the same millisecond keep a stable order between pages.
+export const findUrlsByUser = (userId, { skip = 0, limit = 20 } = {}) =>
+    Url.find({ user: userId })
+        .sort({ createdAt: -1, _id: -1 })
+        .skip(skip)
+        .limit(limit)
+        .lean();
+
+// Totals across ALL of the user's links, not just the current page.
+// One aggregate gives both numbers, so no separate count query is needed.
+export const getUserUrlStats = async (userId) => {
+    const [stats] = await Url.aggregate([
+        { $match: { user: userId } },
+        { $group: { _id: null, totalLinks: { $sum: 1 }, totalClicks: { $sum: "$clicks" } } },
+    ]);
+    return { totalLinks: stats?.totalLinks ?? 0, totalClicks: stats?.totalClicks ?? 0 };
+};

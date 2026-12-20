@@ -6,6 +6,8 @@ import {
     findUrlByShortCode,
     incrementClicksByShortCode,
     findUrlsByUser,
+    getUserUrlStats,
+    updateShortCodeByIdAndUser,
 } from "../dao/url.dao.js";
 import { generateNanoId } from "../utils/helper.js";
 import { BadRequestError, ConflictError, NotFoundError } from "../utils/ApiError.js";
@@ -14,6 +16,8 @@ const MAX_URL_LENGTH = 2048;
 const MAX_GENERATE_ATTEMPTS = 5;
 const ALIAS_REGEX = /^[a-zA-Z0-9_-]{3,30}$/;
 
+const DEFAULT_PAGE_SIZE = 10;
+const MAX_PAGE_SIZE = 50;
 
 const RESERVED = new Set(["api", "health", "login", "register", "dashboard", "admin", "me"]);
 
@@ -100,7 +104,36 @@ export const resolveShortUrlService = async (shortCode) => {
     return urlDoc.fullUrl;
 };
 
-export const getUserUrlsService = (userId) => findUrlsByUser(userId);
+// export const getUserUrlsService = (userId) => findUrlsByUser(userId);
+
+
+// Turns query-string input into safe numbers. Anything invalid falls back to a default.
+const toPositiveInt = (value, fallback) => {
+    const n = Number.parseInt(value, 10);
+    return Number.isFinite(n) && n > 0 ? n : fallback;
+};
+
+export const getUserUrlsService = async (userId, { page, limit } = {}) => {
+    const safePage = toPositiveInt(page, 1);
+    // The cap stops someone asking for ?limit=1000000 and pulling everything at once
+    const safeLimit = Math.min(toPositiveInt(limit, DEFAULT_PAGE_SIZE), MAX_PAGE_SIZE);
+
+    // Both queries are independent, so they run at the same time
+    const [urls, stats] = await Promise.all([
+        findUrlsByUser(userId, { skip: (safePage - 1) * safeLimit, limit: safeLimit }),
+        getUserUrlStats(userId),
+    ]);
+
+    return {
+        urls,
+        stats, // { totalLinks, totalClicks } across ALL pages
+        pagination: {
+            page: safePage,
+            limit: safeLimit,
+            totalPages: Math.max(1, Math.ceil(stats.totalLinks / safeLimit)),
+        },
+    };
+};
 
 
 export const updateAliasService = async (urlId, userId, customAlias) => {
