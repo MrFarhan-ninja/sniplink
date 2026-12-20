@@ -1,29 +1,45 @@
 import nodemailer from "nodemailer";
+import config from "../config/config.js";
 
 const transporter = nodemailer.createTransport({
-  host: process.env.MAILTRAP_HOST,
-  port: Number(process.env.MAILTRAP_PORT),
-  secure: false, // true only for port 465
-  auth: {
-    user: process.env.MAILTRAP_USER,
-    pass: process.env.MAILTRAP_PASS,
-  },
+    host: config.MAILTRAP_HOST,
+    port: Number(config.MAILTRAP_PORT),
+    secure: false, // true only for port 465
+    auth: {
+        user: config.MAILTRAP_USER,
+        pass: config.MAILTRAP_PASS,
+    },
 });
 
-export const sendVerificationEmail = async (user, token) => {
-  const link = `${process.env.BASE_URL}/api/v1/auth/verify-email/${token}`;
+export const sendVerificationEmail = async (email, link) => {
+    const info = await transporter.sendMail({
+        from: config.MAILTRAP_SENDER,
+        to: email,
+        subject: "Please verify your email",
+        text: `Verify your email: ${link}\n\nThis link expires in 30 minutes.`,
+        html: `
+            <p>Welcome! Click below to verify your email.</p>
+            <p>This link expires in 30 minutes.</p>
+            <p><a href="${link}">Verify email</a></p>
+        `,
+    });
 
-  const info = await transporter.sendMail({
-    from: process.env.MAILTRAP_SENDER,
-    to: user.email,
-    subject: "Please verify your email",
-    text: `Hi ${user.userName}, verify your email: ${link}`,
-    html: `
-      <p>Hi ${user.userName},</p>
-      <p>Click below to verify your email. This link expires in 1 hour.</p>
-      <p><a href="${link}">Verify email</a></p>
-    `,
-  });
+    return info.messageId;
+};
 
-  return info.messageId;
+export const sendPasswordResetEmail = async (email, link) => {
+    const info = await transporter.sendMail({
+        from: config.MAILTRAP_SENDER,
+        to: email,
+        subject: "Reset your password",
+        text: `Reset your password: ${link}\n\nThis link expires in 15 minutes. If you didn't request this, ignore this email.`,
+        html: `
+            <p>Click below to reset your password.</p>
+            <p>This link expires in 15 minutes.</p>
+            <p><a href="${link}">Reset password</a></p>
+            <p>If you didn't request this, you can ignore this email.</p>
+        `,
+    });
+
+    return info.messageId;
 };

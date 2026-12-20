@@ -1,12 +1,12 @@
-
-import crypto from 'crypto'
 import config from "../config/config.js";
 import { hashToken } from "../models/User.model.js";
 import {
     createUser,
+    findUserByEmail,
     findUserByEmailWithPassword,
     findUserByIdWithRefreshToken,
     findUserByVerificationToken,
+    findUserByForgotPasswordToken,
     clearRefreshToken,
 } from "../dao/user.dao.js";
 import {
@@ -16,21 +16,28 @@ import {
     BadRequestError,
 } from "../utils/ApiError.js";
 import { verifyRefreshToken } from "../utils/helper.js";
-import { sendVerificationEmail } from "../utils/mail.js";
+import { sendVerificationEmail, sendPasswordResetEmail } from "../utils/mail.js";
 
-export const registerUser = async (email, password) => {
-    const existing = await findUserByEmail(
-        email.toLowerCase(),
-    );
-    if (existing) throw new ConflictError("Email or username already in use");
-
-    const user = await createUser(email, password);
-
+// Internal: issue a verification token and email it.
+// Email failure is logged, not thrown, so a mail hiccup doesn't break signup/resend.
+const sendVerification = async (user) => {
     const { unHashedToken } = user.generateEmailVerificationToken();
     await user.save();
 
     const link = `${config.APP_URL}/api/auth/profileverify/${unHashedToken}`;
-    await sendVerificationEmail(user.email, link);
+    try {
+        await sendVerificationEmail(user.email, link);
+    } catch (err) {
+        console.error(`Verification email failed for ${user.email}:`, err);
+    }
+};
+
+export const registerUser = async (userName, email, password) => {
+    const existing = await findUserByEmail(email.toLowerCase());
+    if (existing) throw new ConflictError("Email already in use");
+
+    const user = await createUser(userName, email, password);
+    await sendVerification(user);
 
     return user;
 };
@@ -93,4 +100,41 @@ export const verifyEmail = async (rawToken) => {
     await user.save();
 
     return user;
+};
+
+export const resendVerification = async (email) => {
+    const user = await findUserByEmail(email.toLowerCase());
+    // Silent if missing or already verified (prevents email enumeration)
+    if (user && !user.isEmailVerified) await sendVerification(user);
+};
+
+export const forgotPassword = async (email) => {
+    const user = await findUserByEmail(email.toLowerCase());
+    if (!user) return; // silent on purpose
+
+    const { unHashedToken } = user.generateForgotPasswordToken();
+    await user.save();
+
+    const link = `${config.FRONTEND_URL}/reset-password/${unHashedToken}`;
+    try {
+        await sendPasswordResetEmail(user.email, link);
+    } catch (err) {
+        console.error(`Reset email failed for ${user.email}:`, err);
+    }
+};
+
+export const resetPassword = async (rawToken, newPassword) => {
+    if (!rawToken) throw new BadRequestError("Reset token missing");
+    if (!newPassword || newPassword.length < 8) {
+        throw new BadRequestError("Password must be at least 8 characters");
+    }
+
+    const user = await findUserByForgotPasswordToken(hashToken(rawToken));
+    if (!user) throw new BadRequestError("Reset link is invalid or expired");
+
+    user.password = newPassword; // hashed by pre-save hook, which also sets passwordChangedAt
+    user.forgotPasswordToken = undefined;
+    user.forgotPasswordExpires = undefined;
+    user.refreshToken = undefined; // log out all existing sessions
+    await user.save();
 };

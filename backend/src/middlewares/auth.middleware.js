@@ -9,9 +9,9 @@ export const authMiddleware = wrapAsync(async (req, res, next) => {
         throw new UnauthorizedError("Authentication required");
     }
 
-    let userId;
+    let payload;
     try {
-        userId = verifyAccessToken(accessToken);
+        payload = verifyAccessToken(accessToken);
     } catch (error) {
         if (
             error.name !== "JsonWebTokenError" &&
@@ -23,9 +23,13 @@ export const authMiddleware = wrapAsync(async (req, res, next) => {
         throw new UnauthorizedError("Invalid or expired access token");
     }
 
-    const user = await findUserById(userId);
+    const user = await findUserById(payload.id);
     if (!user) {
         throw new UnauthorizedError("User no longer exists");
+    }
+
+    if (user.changedPasswordAfter(payload.iat)) {
+        throw new UnauthorizedError("Password was changed, please log in again");
     }
 
     req.user = user;

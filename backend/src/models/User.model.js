@@ -14,8 +14,12 @@ const userSchema = new Schema(
             url: { type: String, default: "https://placehold.co/600x400" },
             localPath: { type: String, default: "" },
         },
-       
-        
+        userName: {
+            type: String,
+            required: true,
+            trim: true,
+            minlength: 3,
+        },
         email: {
             type: String,
             required: true,
@@ -33,11 +37,12 @@ const userSchema = new Schema(
             type: Boolean,
             default: false,
         },
+        passwordChangedAt: { type: Date },
 
         // Stored as SHA-256 hashes, never raw
         refreshToken: { type: String, select: false },
-        forgetPasswordToken: { type: String, select: false },
-        forgetPasswordExpires: { type: Date, select: false },
+        forgotPasswordToken: { type: String, select: false },
+        forgotPasswordExpires: { type: Date, select: false },
         emailVerificationToken: { type: String, select: false },
         emailVerificationExpires: { type: Date, select: false },
     },
@@ -48,11 +53,23 @@ const userSchema = new Schema(
 userSchema.pre("save", async function () {
     if (!this.isModified("password")) return;
     this.password = await bcrypt.hash(this.password, 10);
+
+    // Skip on signup; on later changes, record when it happened.
+    // Backdated 1s so a JWT issued right after the change isn't rejected.
+    if (!this.isNew) {
+        this.passwordChangedAt = new Date(Date.now() - 1000);
+    }
 });
 
 // Compare password for login (query must use .select("+password"))
 userSchema.methods.comparePassword = function (password) {
     return bcrypt.compare(password, this.password);
+};
+
+// True if the password changed after the JWT was issued (iat is in seconds)
+userSchema.methods.changedPasswordAfter = function (jwtIssuedAt) {
+    if (!this.passwordChangedAt) return false;
+    return this.passwordChangedAt.getTime() / 1000 > jwtIssuedAt;
 };
 
 // Create access + refresh tokens.
@@ -80,13 +97,13 @@ userSchema.methods.generateEmailVerificationToken = function () {
 };
 
 // Forgot password: same pattern
-userSchema.methods.generateForgetPasswordToken = function () {
+userSchema.methods.generateForgotPasswordToken = function () {
     const unHashedToken = crypto.randomBytes(32).toString("hex");
 
-    this.forgetPasswordToken = hashToken(unHashedToken);
-    this.forgetPasswordExpires = new Date(Date.now() + 15 * 60 * 1000); // 15 min
+    this.forgotPasswordToken = hashToken(unHashedToken);
+    this.forgotPasswordExpires = new Date(Date.now() + 15 * 60 * 1000); // 15 min
 
-    return { unHashedToken, expiresAt: this.forgetPasswordExpires };
+    return { unHashedToken, expiresAt: this.forgotPasswordExpires };
 };
 
 // Safety net: strip sensitive fields from any JSON response
@@ -94,8 +111,8 @@ userSchema.set("toJSON", {
     transform: (doc, ret) => {
         delete ret.password;
         delete ret.refreshToken;
-        delete ret.forgetPasswordToken;
-        delete ret.forgetPasswordExpires;
+        delete ret.forgotPasswordToken;
+        delete ret.forgotPasswordExpires;
         delete ret.emailVerificationToken;
         delete ret.emailVerificationExpires;
         delete ret.__v;

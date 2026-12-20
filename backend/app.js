@@ -1,17 +1,17 @@
-import express from 'express'
-import dotenv from 'dotenv'
-import cors from 'cors'
-import config from "./src/config/config.js";
-import connectDB from './src/config/mongo.config.js'
+import express from "express";
+import cors from "cors";
 import cookieParser from "cookie-parser";
+import config from "./src/config/config.js";
+import connectDB from "./src/config/mongo.config.js";
 import authRoutes from "./src/routes/auth.route.js";
 import { errorHandler } from "./src/utils/ApiError.js";
 
-dotenv.config('./.env')
+const app = express();
 
-const app = express()
+// Needed so express-rate-limit sees real client IPs behind Render/Nginx/etc.
+if (config.NODE_ENV === "production") app.set("trust proxy", 1);
 
-app.use(cors({ origin: config.CLIENT_URL, credentials: true }));
+app.use(cors({ origin: config.FRONTEND_URL, credentials: true }));
 app.use(express.json());
 app.use(cookieParser());
 
@@ -22,9 +22,14 @@ app.use("/api/auth", authRoutes);
 
 app.use(errorHandler);
 
+const start = async () => {
+    await connectDB(); // connect first, so the server never takes requests without a DB
+    app.listen(config.PORT, () => {
+        console.log(`Server running on port ${config.PORT}`);
+    });
+};
 
-
-app.listen(3000, async()=>{
-    await connectDB()
-    console.log("server is running on port 3000")
-})
+start().catch((err) => {
+    console.error("Failed to start server:", err);
+    process.exit(1);
+});

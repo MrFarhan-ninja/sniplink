@@ -4,9 +4,10 @@ import config from "../config/config.js";
 
 export const generateNanoId = (length = 7) => nanoid(length);
 
-// Both return the user id from the token, and throw if invalid or expired
+// Return the full verified payload ({ id, iat, exp }); throw if invalid or expired
 export const verifyAccessToken = (token) =>
-    JWT.verify(token, config.ACCESS_TOKEN_SECRET).id;
+    JWT.verify(token, config.ACCESS_TOKEN_SECRET);
 
+// Refresh stays id-only, so auth.service.js doesn't change
 export const verifyRefreshToken = (token) =>
     JWT.verify(token, config.REFRESH_TOKEN_SECRET).id;
