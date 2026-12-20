@@ -3,6 +3,7 @@ import {
     createShortUrlService,
     resolveShortUrlService,
     getUserUrlsService,
+    updateAliasService
 } from "../services/url.services.js";
 import { BadRequestError } from "../utils/ApiError.js";
 import wrapAsync from "../utils/asyncHandler.js";
@@ -49,4 +50,15 @@ export const redirect_url = wrapAsync(async (req, res) => {
 
     
     res.redirect(302, destination);
+});
+
+
+export const update_alias = wrapAsync(async (req, res) => {
+    const urlDoc = await updateAliasService(req.params.id, req.user._id, req.body.customAlias);
+
+    res.status(200).json({
+        success: true,
+        message: "Alias updated",
+        url: toResponse(urlDoc),
+    });
 });

@@ -4,6 +4,7 @@ import {
     create_short_url,
     get_my_urls,
     redirect_url,
+    update_alias
 } from "../controllers/url.controller.js";
 import { authMiddleware, optionalAuth } from "../middlewares/auth.middleware.js";
 
@@ -18,6 +19,7 @@ const createLimiter = rateLimit({
 export const apiRouter = express.Router();
 apiRouter.post("/", optionalAuth, createLimiter, create_short_url);
 apiRouter.get("/", authMiddleware, get_my_urls);
+apiRouter.patch("/:id/alias", authMiddleware, update_alias);
 
 
 export const redirectRouter = express.Router();

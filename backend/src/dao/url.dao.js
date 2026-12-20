@@ -9,6 +9,17 @@ export const createUrl = async ({ fullUrl, shortCode, isCustom = false, user = n
 export const findUrlByShortCode = (shortCode) => Url.findOne({ shortCode });
 
 
+
+
+
+export const updateShortCodeByIdAndUser = (id, userId, shortCode) =>
+    Url.findOneAndUpdate(
+        { _id: id, user: userId },
+        { shortCode, isCustom: true },
+        { new: true }
+    );
+
+
 export const incrementClicksByShortCode = (shortCode) =>
     Url.findOneAndUpdate(
         { shortCode },

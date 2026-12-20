@@ -1,3 +1,5 @@
+
+import mongoose from "mongoose";
 import config from "../config/config.js";
 import {
     createUrl,
@@ -99,3 +101,25 @@ export const resolveShortUrlService = async (shortCode) => {
 };
 
 export const getUserUrlsService = (userId) => findUrlsByUser(userId);
+
+
+export const updateAliasService = async (urlId, userId, customAlias) => {
+    if (!customAlias || typeof customAlias !== "string") {
+        throw new BadRequestError("customAlias is required");
+    }
+    const alias = customAlias.trim();
+    validateAlias(alias); // same rules as before: 3 to 30 characters, not reserved
+
+    // A malformed id would crash the query, so treat it as "not found"
+    if (!mongoose.isValidObjectId(urlId)) throw new NotFoundError("Link not found");
+
+    try {
+        const urlDoc = await updateShortCodeByIdAndUser(urlId, userId, alias);
+        // Same message whether the link doesn't exist or belongs to someone else
+        if (!urlDoc) throw new NotFoundError("Link not found");
+        return urlDoc;
+    } catch (err) {
+        if (isDuplicateKey(err)) throw new ConflictError("That alias is already taken");
+        throw err;
+    }
+};
