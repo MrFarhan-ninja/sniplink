@@ -28,7 +28,10 @@ const expiryFor = (userId) => (userId ? undefined : new Date(Date.now() + GUEST_
 const DEFAULT_PAGE_SIZE = 10;
 const MAX_PAGE_SIZE = 50;
 
-const RESERVED = new Set(["api", "health", "login", "register", "dashboard", "admin", "me"]);
+const RESERVED = new Set([
+    "api", "health", "login", "register", "dashboard", "admin", "me",
+    "forgot-password", "reset-password", "verify-email", "assets",
+]);
 
 
 const OWN_HOSTS = [config.APP_URL, config.FRONTEND_URL].map((u) => new URL(u).hostname);

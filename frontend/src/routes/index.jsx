@@ -13,7 +13,8 @@ export const Route = createFileRoute("/")({
 });
 
 // Shown in front of the alias input, e.g. "localhost:3000/"
-const SHORT_HOST = new URL(import.meta.env.VITE_API_URL).host;
+const SHORT_HOST = import.meta.env.VITE_API_URL
+? new URL(import.meta.env.VITE_API_URL).host : window.location.host
 const ALIAS_REGEX = /^[a-zA-Z0-9_-]{3,30}$/;
 
 // People often paste "google.com" without the scheme. The backend needs it, so add it.
