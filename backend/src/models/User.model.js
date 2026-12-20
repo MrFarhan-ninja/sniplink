@@ -1,20 +1,18 @@
 import mongoose, { Schema } from "mongoose";
 import crypto from "crypto";
 import bcrypt from "bcryptjs";
-import config from "../config/config.js";
 import JWT from "jsonwebtoken";
+import config from "../config/config.js";
+
+// SHA-256 is right for high-entropy tokens (bcrypt is for passwords)
+export const hashToken = (token) =>
+    crypto.createHash("sha256").update(token).digest("hex");
 
 const userSchema = new Schema(
     {
         avatar: {
-            type: {
-                url: String,
-                localPath: String,
-            },
-            default: {
-                url: "https://placehold.co/600x400",
-                localPath: "",
-            },
+            url: { type: String, default: "https://placehold.co/600x400" },
+            localPath: { type: String, default: "" },
         },
         userName: {
             type: String,
@@ -37,88 +35,78 @@ const userSchema = new Schema(
         password: {
             type: String,
             required: true,
-        },
-        isLoggedIn: {
-            type: Boolean,
-            default: false,
+            minlength: 8,
+            select: false,
         },
         isEmailVerified: {
             type: Boolean,
-            required: true,
             default: false,
         },
-        refreshToken: {
-            type: String,
-        },
-        forgetPasswordToken: {
-            type: String,
-        },
-        forgetPasswordExpires: {
-            type: Date,
-        },
-        emailVerificationToken: {
-            type: String,
-        },
-        emailVerificationExpires: {
-            type: Date,
-        },
+
+        // Stored as SHA-256 hashes, never raw
+        refreshToken: { type: String, select: false },
+        forgetPasswordToken: { type: String, select: false },
+        forgetPasswordExpires: { type: Date, select: false },
+        emailVerificationToken: { type: String, select: false },
+        emailVerificationExpires: { type: Date, select: false },
     },
     { timestamps: true }
 );
 
-// Hash password before saving
+// Hash password before saving (only when changed)
 userSchema.pre("save", async function () {
     if (!this.isModified("password")) return;
     this.password = await bcrypt.hash(this.password, 10);
 });
 
-// Generate Access & Refresh Tokens
+// Compare password for login (query must use .select("+password"))
+userSchema.methods.comparePassword = function (password) {
+    return bcrypt.compare(password, this.password);
+};
+
+// Create access + refresh tokens.
+// Stores the HASH of the refresh token on the document; the caller must save().
 userSchema.methods.generateTokens = function () {
-    const accessToken = JWT.sign(
-        { id: this._id },
-        config.ACCESS_TOKEN_SECRET,
-        { expiresIn: "10m" }
-    );
+    const accessToken = JWT.sign({ id: this._id }, config.ACCESS_TOKEN_SECRET, {
+        expiresIn: "10m",
+    });
+    const refreshToken = JWT.sign({ id: this._id }, config.REFRESH_TOKEN_SECRET, {
+        expiresIn: "7d",
+    });
 
-    const refreshToken = JWT.sign(
-        { id: this._id },
-        config.REFRESH_TOKEN_SECRET,
-        { expiresIn: "7d" }
-    );
-
+    this.refreshToken = hashToken(refreshToken);
     return { accessToken, refreshToken };
 };
 
-// Generate & attach Email Verification Token
+// Email verification: hash goes in DB, raw token goes in the email link
 userSchema.methods.generateEmailVerificationToken = function () {
     const unHashedToken = crypto.randomBytes(32).toString("hex");
 
-    // Store hashed version in DB; send unHashedToken in the email link
-    this.emailVerificationToken = crypto
-        .createHash("sha256")
-        .update(unHashedToken)
-        .digest("hex");
+    this.emailVerificationToken = hashToken(unHashedToken);
+    this.emailVerificationExpires = new Date(Date.now() + 30 * 60 * 1000); // 30 min
 
-    this.emailVerificationExpires = new Date(Date.now() + 5 * 60 * 1000);
-
-    return {
-        unHashedToken,
-        expiresAt: this.emailVerificationExpires,
-    };
+    return { unHashedToken, expiresAt: this.emailVerificationExpires };
 };
 
-// Compare password for login
-userSchema.methods.comparePassword = async function (password) {
-    return await bcrypt.compare(password, this.password);
+// Forgot password: same pattern
+userSchema.methods.generateForgetPasswordToken = function () {
+    const unHashedToken = crypto.randomBytes(32).toString("hex");
+
+    this.forgetPasswordToken = hashToken(unHashedToken);
+    this.forgetPasswordExpires = new Date(Date.now() + 15 * 60 * 1000); // 15 min
+
+    return { unHashedToken, expiresAt: this.forgetPasswordExpires };
 };
 
-// Strip sensitive fields when converting document to JSON
+// Safety net: strip sensitive fields from any JSON response
 userSchema.set("toJSON", {
-    transform: function (doc, ret) {
+    transform: (doc, ret) => {
         delete ret.password;
         delete ret.refreshToken;
         delete ret.forgetPasswordToken;
+        delete ret.forgetPasswordExpires;
         delete ret.emailVerificationToken;
+        delete ret.emailVerificationExpires;
         delete ret.__v;
         return ret;
     },
