@@ -12,9 +12,9 @@ import {
 import { BadRequestError } from "../utils/ApiError.js";
 import wrapAsync from "../utils/asyncHandler.js";
 
-const ACCESS_MAX_AGE = 10 * 60 * 1000;            // matches the 10m JWT
-const REFRESH_MAX_AGE = 7 * 24 * 60 * 60 * 1000;  // matches the 7d JWT
-const REFRESH_PATH = "/api/auth";                 // refresh cookie only travels to auth routes
+const ACCESS_MAX_AGE = 10 * 60 * 1000;           
+const REFRESH_MAX_AGE = 7 * 24 * 60 * 60 * 1000; 
+const REFRESH_PATH = "/api/auth";                 
 
 const setAuthCookies = (res, accessToken, refreshToken) => {
     res.cookie("accessToken", accessToken, { ...cookieOptions, maxAge: ACCESS_MAX_AGE });
@@ -86,7 +86,7 @@ export const resend_verification = wrapAsync(async (req, res) => {
 
     await resendVerification(email);
 
-    // Same response whether or not the account exists
+    
     res.status(200).json({
         success: true,
         message: "If that account exists and is unverified, an email was sent.",
@@ -111,7 +111,7 @@ export const reset_password = wrapAsync(async (req, res) => {
 
     await resetPassword(req.params.token, password);
 
-    // Sessions were invalidated in the service, so clear this browser's cookies too
+    
     res.clearCookie("accessToken", cookieOptions);
     res.clearCookie("refreshToken", { ...cookieOptions, path: REFRESH_PATH });
     res.status(200).json({ success: true, message: "Password updated. You can log in now." });

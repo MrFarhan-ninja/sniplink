@@ -43,7 +43,7 @@ if (missing.length) {
 export const cookieOptions = {
     httpOnly: true,
     secure: config.NODE_ENV === "production",
-    sameSite: "lax", // frontend and backend on different domains in production? use "none" (needs secure)
+    sameSite: "lax", 
 };
 
 export default config;

@@ -44,7 +44,7 @@ export const errorHandler = (err, req, res, next) => {
         return res.status(400).json({ success: false, message: "Invalid JSON body" });
     }
 
-    // Unknown error = bug: log it, don't leak details
+    
     console.error(err);
     res.status(500).json({ success: false, message: "Internal Server Error" });
 };

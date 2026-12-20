@@ -18,8 +18,7 @@ import {
 import { verifyRefreshToken } from "../utils/helper.js";
 import { sendVerificationEmail, sendPasswordResetEmail } from "../utils/mail.js";
 
-// Internal: issue a verification token and email it.
-// Email failure is logged, not thrown, so a mail hiccup doesn't break signup/resend.
+
 const sendVerification = async (user) => {
     const { unHashedToken } = user.generateEmailVerificationToken();
     await user.save();
@@ -45,7 +44,7 @@ export const registerUser = async (userName, email, password) => {
 export const loginUser = async (email, password) => {
     const user = await findUserByEmailWithPassword(email.toLowerCase());
 
-    // Same message for both failures so attackers can't discover which emails exist
+    
     if (!user || !(await user.comparePassword(password))) {
         throw new UnauthorizedError("Invalid email or password");
     }
@@ -54,7 +53,7 @@ export const loginUser = async (email, password) => {
     }
 
     const { accessToken, refreshToken } = user.generateTokens();
-    await user.save(); // persists the hashed refresh token
+    await user.save(); 
 
     return { user, accessToken, refreshToken };
 };
@@ -75,13 +74,13 @@ export const refreshTokens = async (cookieToken) => {
     if (!user || !user.refreshToken) throw new UnauthorizedError("Session expired, log in again");
 
     if (user.refreshToken !== hashToken(cookieToken)) {
-        // A valid but outdated token being reused: possible theft, so kill the session
+        
         user.refreshToken = undefined;
         await user.save();
         throw new UnauthorizedError("Refresh token reuse detected, log in again");
     }
 
-    // Rotation: every refresh issues a new pair and invalidates the old one
+    
     const { accessToken, refreshToken } = user.generateTokens();
     await user.save();
 
@@ -104,7 +103,7 @@ export const verifyEmail = async (rawToken) => {
 
 export const resendVerification = async (email) => {
     const user = await findUserByEmail(email.toLowerCase());
-    // Silent if missing or already verified (prevents email enumeration)
+    
     if (user && !user.isEmailVerified) await sendVerification(user);
 };
 
@@ -132,9 +131,9 @@ export const resetPassword = async (rawToken, newPassword) => {
     const user = await findUserByForgotPasswordToken(hashToken(rawToken));
     if (!user) throw new BadRequestError("Reset link is invalid or expired");
 
-    user.password = newPassword; // hashed by pre-save hook, which also sets passwordChangedAt
+    user.password = newPassword; 
     user.forgotPasswordToken = undefined;
     user.forgotPasswordExpires = undefined;
-    user.refreshToken = undefined; // log out all existing sessions
+    user.refreshToken = undefined; 
     await user.save();
 };

@@ -1,0 +1,101 @@
+import config from "../config/config.js";
+import {
+    createUrl,
+    findUrlByShortCode,
+    incrementClicksByShortCode,
+    findUrlsByUser,
+} from "../dao/url.dao.js";
+import { generateNanoId } from "../utils/helper.js";
+import { BadRequestError, ConflictError, NotFoundError } from "../utils/ApiError.js";
+
+const MAX_URL_LENGTH = 2048;
+const MAX_GENERATE_ATTEMPTS = 5;
+const ALIAS_REGEX = /^[a-zA-Z0-9_-]{3,30}$/;
+
+
+const RESERVED = new Set(["api", "health", "login", "register", "dashboard", "admin", "me"]);
+
+
+const OWN_HOSTS = [config.APP_URL, config.FRONTEND_URL].map((u) => new URL(u).hostname);
+
+const validateFullUrl = (raw) => {
+    if (!raw || typeof raw !== "string") throw new BadRequestError("URL is required");
+
+    const value = raw.trim();
+    if (value.length > MAX_URL_LENGTH) throw new BadRequestError("URL is too long");
+
+    let parsed;
+    try {
+        parsed = new URL(value);
+    } catch {
+        throw new BadRequestError("Enter a valid URL, including http:// or https://");
+    }
+
+    if (!["http:", "https:"].includes(parsed.protocol)) {
+        throw new BadRequestError("Only http and https links are allowed");
+    }
+    if (OWN_HOSTS.includes(parsed.hostname)) {
+        throw new BadRequestError("You can't shorten a link to this site");
+    }
+
+    return value;
+};
+
+const validateAlias = (alias) => {
+    if (!ALIAS_REGEX.test(alias)) {
+        throw new BadRequestError(
+            "Custom alias must be 3 to 30 characters: letters, numbers, - or _"
+        );
+    }
+    if (RESERVED.has(alias.toLowerCase())) {
+        throw new BadRequestError("That alias is reserved, choose another");
+    }
+};
+
+
+const isDuplicateKey = (err) => err?.code === 11000;
+
+export const createShortUrlService = async (fullUrl, customAlias, userId = null) => {
+    const cleanUrl = validateFullUrl(fullUrl);
+
+    
+    if (customAlias) {
+        const alias = customAlias.trim();
+        validateAlias(alias);
+
+        if (await findUrlByShortCode(alias)) {
+            throw new ConflictError("That alias is already taken");
+        }
+        try {
+            return await createUrl({ fullUrl: cleanUrl, shortCode: alias, isCustom: true, user: userId });
+        } catch (err) {
+            
+            if (isDuplicateKey(err)) throw new ConflictError("That alias is already taken");
+            throw err;
+        }
+    }
+
+    
+    for (let attempt = 0; attempt < MAX_GENERATE_ATTEMPTS; attempt++) {
+        const shortCode = generateNanoId();
+        if (await findUrlByShortCode(shortCode)) continue;
+
+        try {
+            return await createUrl({ fullUrl: cleanUrl, shortCode, user: userId });
+        } catch (err) {
+            if (isDuplicateKey(err)) continue;
+            throw err;
+        }
+    }
+
+    throw new Error("Could not generate a unique short code, please try again");
+};
+
+
+export const resolveShortUrlService = async (shortCode) => {
+    const urlDoc = await incrementClicksByShortCode(shortCode);
+    if (!urlDoc) throw new NotFoundError("Short link not found");
+    return urlDoc.fullUrl;
+};
+
+export const getUserUrlsService = (userId) => findUrlsByUser(userId);

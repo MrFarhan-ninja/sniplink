@@ -1,0 +1,46 @@
+import mongoose from "mongoose"
+
+const urlSchema = new mongoose.Schema({
+
+    fullUrl:{
+        type:String,
+        required:true,
+        trim:true,
+    },
+    shortCode:{
+        type:String,
+        required:true,
+        unique:true,
+        index:true,
+        trim:true,
+    },
+    clicks:{
+        type:Number,
+        default:0,
+    },
+    isCustom:{
+        type:Boolean,
+        default:false,
+    },
+    user:{
+        type:mongoose.Schema.Types.ObjectId,
+        ref:"User",
+        default:null,
+        index:true,
+    }
+},
+{timestamps:true})
+
+
+urlSchema.set("toJSON",{
+    transform:(doc,ret)=>{
+        delete ret.__v;
+        return ret;
+    }
+})
+
+
+const urlModel = mongoose.model('Url',urlSchema)
+
+
+export default urlModel

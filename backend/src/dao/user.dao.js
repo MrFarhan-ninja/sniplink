@@ -10,7 +10,7 @@ export const findUserById = (id) => User.findById(id);
 export const findUserByIdWithRefreshToken = (id) =>
     User.findById(id).select("+refreshToken");
 
-// Filtering on a select:false field works without selecting it
+
 export const findUserByVerificationToken = (hashedToken) =>
     User.findOne({
         emailVerificationToken: hashedToken,
@@ -32,4 +32,3 @@ export const createUser = async (userName, email, password) => {
 export const clearRefreshToken = (id) =>
     User.updateOne({ _id: id }, { $unset: { refreshToken: 1 } });
 
-//export const createUser = (data) => User.create(data);

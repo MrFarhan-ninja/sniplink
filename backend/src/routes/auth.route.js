@@ -15,7 +15,7 @@ import { authMiddleware } from "../middlewares/auth.middleware.js";
 
 const router = express.Router();
 
-// Stops these endpoints being used to spam inboxes
+
 const emailLimiter = rateLimit({
     windowMs: 15 * 60 * 1000,
     max: 5,

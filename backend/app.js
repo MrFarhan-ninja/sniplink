@@ -4,11 +4,12 @@ import cookieParser from "cookie-parser";
 import config from "./src/config/config.js";
 import connectDB from "./src/config/mongo.config.js";
 import authRoutes from "./src/routes/auth.route.js";
+import { apiRouter, redirectRouter } from "./src/routes/url.route.js";
 import { errorHandler } from "./src/utils/ApiError.js";
 
 const app = express();
 
-// Needed so express-rate-limit sees real client IPs behind Render/Nginx/etc.
+
 if (config.NODE_ENV === "production") app.set("trust proxy", 1);
 
 app.use(cors({ origin: config.FRONTEND_URL, credentials: true }));
@@ -17,8 +18,8 @@ app.use(cookieParser());
 
 app.get("/health", (req, res) => res.json({ status: "ok" }));
 app.use("/api/auth", authRoutes);
-//app.use("/api/urls", apiRouter);
-//app.use("/", redirectRouter);   // last of the routes
+app.use("/api/urls", apiRouter);
+app.use("/", redirectRouter);   
 
 app.use(errorHandler);
 

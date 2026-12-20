@@ -4,7 +4,7 @@ import config from "../config/config.js";
 const transporter = nodemailer.createTransport({
     host: config.MAILTRAP_HOST,
     port: Number(config.MAILTRAP_PORT),
-    secure: false, // true only for port 465
+    secure: false, 
     auth: {
         user: config.MAILTRAP_USER,
         pass: config.MAILTRAP_PASS,

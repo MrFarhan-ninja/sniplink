@@ -1,0 +1,52 @@
+import config from "../config/config.js";
+import {
+    createShortUrlService,
+    resolveShortUrlService,
+    getUserUrlsService,
+} from "../services/url.services.js";
+import { BadRequestError } from "../utils/ApiError.js";
+import wrapAsync from "../utils/asyncHandler.js";
+
+
+const toResponse = (urlDoc) => ({
+    id: urlDoc._id,
+    fullUrl: urlDoc.fullUrl,
+    shortCode: urlDoc.shortCode,
+    shortUrl: `${config.APP_URL}/${urlDoc.shortCode}`,
+    clicks: urlDoc.clicks,
+    isCustom: urlDoc.isCustom,
+    createdAt: urlDoc.createdAt,
+});
+
+export const create_short_url = wrapAsync(async (req, res) => {
+    const { fullUrl, customAlias } = req.body;
+    if (!fullUrl) throw new BadRequestError("fullUrl is required");
+
+    
+    const userId = req.user?._id ?? null;
+
+    const urlDoc = await createShortUrlService(fullUrl, customAlias, userId);
+
+    res.status(201).json({
+        success: true,
+        message: "Short link created",
+        url: toResponse(urlDoc),
+    });
+});
+
+export const get_my_urls = wrapAsync(async (req, res) => {
+    const urls = await getUserUrlsService(req.user._id);
+
+    res.status(200).json({
+        success: true,
+        count: urls.length,
+        urls: urls.map(toResponse),
+    });
+});
+
+export const redirect_url = wrapAsync(async (req, res) => {
+    const destination = await resolveShortUrlService(req.params.shortCode);
+
+    
+    res.redirect(302, destination);
+});
