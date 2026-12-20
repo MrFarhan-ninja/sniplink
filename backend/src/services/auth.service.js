@@ -1,18 +1,30 @@
-import JWT from "jsonwebtoken";
+
+import crypto from 'crypto'
 import config from "../config/config.js";
 import { hashToken } from "../models/User.model.js";
-import ApiError from "../utils/ApiError.js";
+import {
+    createUser,
+    findUserByEmailWithPassword,
+    findUserByIdWithRefreshToken,
+    findUserByVerificationToken,
+    clearRefreshToken,
+} from "../dao/user.dao.js";
+import {
+    ConflictError,
+    UnauthorizedError,
+    ForbiddenError,
+    BadRequestError,
+} from "../utils/ApiError.js";
+import { verifyRefreshToken } from "../utils/helper.js";
 import { sendVerificationEmail } from "../utils/mail.js";
-import * as userDao from "../dao/user.dao.js";
 
-export const registerUserService = async ({ userName, fullName, email, password }) => {
-    const existing = await userDao.findByEmailOrUserName(
+export const registerUser = async (email, password) => {
+    const existing = await findUserByEmail(
         email.toLowerCase(),
-        userName.toLowerCase()
     );
-    if (existing) throw new ApiError(409, "Email or username already in use");
+    if (existing) throw new ConflictError("Email or username already in use");
 
-    const user = await userDao.createUser({ userName, fullName, email, password });
+    const user = await createUser(email, password);
 
     const { unHashedToken } = user.generateEmailVerificationToken();
     await user.save();
@@ -23,50 +35,57 @@ export const registerUserService = async ({ userName, fullName, email, password 
     return user;
 };
 
-export const loginUserService = async ({ email, password }) => {
-    const user = await userDao.findByEmailWithPassword(email.toLowerCase());
+export const loginUser = async (email, password) => {
+    const user = await findUserByEmailWithPassword(email.toLowerCase());
 
-    
+    // Same message for both failures so attackers can't discover which emails exist
     if (!user || !(await user.comparePassword(password))) {
-        throw new ApiError(401, "Invalid email or password");
+        throw new UnauthorizedError("Invalid email or password");
     }
     if (!user.isEmailVerified) {
-        throw new ApiError(403, "Please verify your email before logging in");
+        throw new ForbiddenError("Please verify your email before logging in");
     }
 
     const { accessToken, refreshToken } = user.generateTokens();
-    await user.save(); 
+    await user.save(); // persists the hashed refresh token
 
     return { user, accessToken, refreshToken };
 };
 
-export const logoutUserService = (userId) => userDao.clearRefreshToken(userId);
+export const logoutUser = (userId) => clearRefreshToken(userId);
 
-export const refreshTokensService = async (cookieToken) => {
-    if (!cookieToken) throw new ApiError(401, "Refresh token missing");
+export const refreshTokens = async (cookieToken) => {
+    if (!cookieToken) throw new UnauthorizedError("Refresh token missing");
 
-    let decoded;
+    let userId;
     try {
-        decoded = JWT.verify(cookieToken, config.REFRESH_TOKEN_SECRET);
+        userId = verifyRefreshToken(cookieToken);
     } catch {
-        throw new ApiError(401, "Invalid or expired refresh token");
+        throw new UnauthorizedError("Invalid or expired refresh token");
     }
 
-    const user = await userDao.findByIdWithRefreshToken(decoded.id);
-    if (!user || user.refreshToken !== hashToken(cookieToken)) {
-        throw new ApiError(401, "Refresh token revoked");
+    const user = await findUserByIdWithRefreshToken(userId);
+    if (!user || !user.refreshToken) throw new UnauthorizedError("Session expired, log in again");
+
+    if (user.refreshToken !== hashToken(cookieToken)) {
+        // A valid but outdated token being reused: possible theft, so kill the session
+        user.refreshToken = undefined;
+        await user.save();
+        throw new UnauthorizedError("Refresh token reuse detected, log in again");
     }
 
-    
+    // Rotation: every refresh issues a new pair and invalidates the old one
     const { accessToken, refreshToken } = user.generateTokens();
     await user.save();
 
     return { accessToken, refreshToken };
 };
 
-export const verifyEmailService = async (rawToken) => {
-    const user = await userDao.findByVerificationToken(hashToken(rawToken));
-    if (!user) throw new ApiError(400, "Verification link is invalid or expired");
+export const verifyEmail = async (rawToken) => {
+    if (!rawToken) throw new BadRequestError("Verification token missing");
+
+    const user = await findUserByVerificationToken(hashToken(rawToken));
+    if (!user) throw new BadRequestError("Verification link is invalid or expired");
 
     user.isEmailVerified = true;
     user.emailVerificationToken = undefined;

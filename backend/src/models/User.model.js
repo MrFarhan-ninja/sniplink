@@ -14,17 +14,8 @@ const userSchema = new Schema(
             url: { type: String, default: "https://placehold.co/600x400" },
             localPath: { type: String, default: "" },
         },
-        userName: {
-            type: String,
-            required: true,
-            unique: true,
-            trim: true,
-            lowercase: true,
-        },
-        fullName: {
-            type: String,
-            trim: true,
-        },
+       
+        
         email: {
             type: String,
             required: true,
