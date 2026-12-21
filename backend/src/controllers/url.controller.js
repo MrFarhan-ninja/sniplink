@@ -54,13 +54,12 @@ export const get_my_urls = wrapAsync(async (req, res) => {
 });
 
 export const redirect_url = wrapAsync(async (req, res) => {
-    // Express answers HEAD requests with this same handler, and only link-preview tools send those
+
     const parsedClick = req.method === "HEAD" ? { isBot: true } : parseClick(req);
 
     const destination = await resolveShortUrlService(req.params.shortCode, parsedClick);
 
-    // 302 (temporary), not 301. Browsers cache a 301 forever, so repeat visits
-    // would skip our server and the click counter would stop counting.
+    
     res.redirect(302, destination);
 });
 

@@ -1,12 +1,11 @@
 import crypto from "crypto";
 import config from "../config/config.js";
 
-// Link-preview fetchers, crawlers and scripts. They get redirected but never counted.
+
 const BOT_PATTERN =
     /bot|crawl|spider|slurp|preview|facebookexternalhit|facebot|whatsapp\/|embedly|monitor|uptime|lighthouse|headless|curl|wget|python-|axios|node-fetch|go-http-client|java\/|okhttp|libwww|httpclient/i;
 
-// Order matters: the first match wins. Browsers built on Chrome mention "Chrome" too,
-// so the more specific names must come before it.
+
 const BROWSERS = [
     ["Edge", /edg(e|a|ios)?\//i],
     ["Opera", /opr\/|opera/i],
@@ -18,7 +17,7 @@ const BROWSERS = [
     ["Safari", /safari/i],
 ];
 
-// iPhone user agents contain "Mac OS X", and Android ones contain "Linux", so those come first
+
 const OSES = [
     ["iOS", /iphone|ipad|ipod/i],
     ["Android", /android/i],
@@ -38,7 +37,7 @@ const detectDevice = (ua, os) => {
     return "other";
 };
 
-// Several domains are the same place, so they are merged to keep the charts readable
+
 const REFERRER_ALIASES = {
     "t.co": "x.com",
     "twitter.com": "x.com",
@@ -52,7 +51,7 @@ const REFERRER_ALIASES = {
 
 const OWN_HOST = new URL(config.APP_URL).hostname.replace(/^www\./, "");
 
-// Only the site name is kept, never the full address, which could contain private details
+
 const getReferrer = (req) => {
     const raw = req.get("referer");
     if (!raw) return "direct";
@@ -65,7 +64,7 @@ const getReferrer = (req) => {
     }
 };
 
-// A one-way keyed hash. It can count unique visitors, but nobody can turn it back into an IP.
+
 const getVisitorId = (req, ua) =>
     crypto
         .createHmac("sha256", config.ACCESS_TOKEN_SECRET)
@@ -76,7 +75,7 @@ const getVisitorId = (req, ua) =>
 export const parseClick = (req) => {
     const ua = req.get("user-agent") ?? "";
 
-    // No user agent at all is never a normal browser
+    
     if (!ua || BOT_PATTERN.test(ua)) return { isBot: true };
 
     const os = detect(OSES, ua);

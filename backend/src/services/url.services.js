@@ -119,8 +119,7 @@ export const createShortUrlService = async (fullUrl, customAlias, userId = null)
 
 
 
-// Used by the redirect route. Returns the destination.
-// Bots get redirected but are not counted, so link previews don't inflate the numbers.
+
 export const resolveShortUrlService = async (shortCode, parsedClick) => {
     const urlDoc = parsedClick.isBot
         ? await findActiveUrlByShortCode(shortCode)
@@ -128,10 +127,7 @@ export const resolveShortUrlService = async (shortCode, parsedClick) => {
 
     if (!urlDoc) throw new NotFoundError("Short link not found");
 
-    // Not awaited on purpose: the visitor is redirected without waiting for this write
-    //if (!parsedClick.isBot) recordClickService(urlDoc._id, parsedClick);
-
-    // Guest links expire in 2 days and have no owner who could see analytics
+    
 if (!parsedClick.isBot && urlDoc.user) recordClickService(urlDoc._id, parsedClick);
 
     return urlDoc.fullUrl;
@@ -178,7 +174,7 @@ export const updateAliasService = async (urlId, userId, customAlias) => {
 
     try {
         const urlDoc = await updateShortCodeByIdAndUser(urlId, userId, alias);
-        // Same message whether the link doesn't exist or belongs to someone else
+        
         if (!urlDoc) throw new NotFoundError("Link not found");
         return urlDoc;
     } catch (err) {
@@ -188,15 +184,14 @@ export const updateAliasService = async (urlId, userId, customAlias) => {
 };
 
 export const deleteUrlService = async (urlId, userId) => {
-    // A malformed id would crash the query, so treat it as "not found"
+    
     if (!mongoose.isValidObjectId(urlId)) throw new NotFoundError("Link not found");
 
     const deleted = await deleteUrlByIdAndUser(urlId, userId);
-    // Same message whether the link doesn't exist or belongs to someone else
+    
     if (!deleted) throw new NotFoundError("Link not found");
 
-    // The link is gone, so its click history has no use. If this fails, the records
-    // still disappear by themselves after 90 days, so it must not fail the request.
+ 
     await deleteClicksByUrl(deleted._id).catch((err) =>
         console.error("Failed to delete clicks for removed link:", err.message)
     );

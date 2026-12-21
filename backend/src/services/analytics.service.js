@@ -7,8 +7,7 @@ import config from "../config/config.js";
 const DAY_MS = 24 * 60 * 60 * 1000;
 const RANGES = [7, 30, 90];
 
-// Saves one click. The redirect never waits for this and never fails because of it:
-// any error is logged and swallowed.
+
 export const recordClickService = (urlId, parsedClick) => {
     const { isBot, ...fields } = parsedClick;
     return createClick({ url: urlId, ...fields }).catch((err) =>
@@ -34,7 +33,7 @@ export const getUrlAnalyticsService = async (urlId, userId, days) => {
 
     const stats = await getClickStats(urlDoc._id, since);
 
-    // Days with no clicks don't exist in the database, so fill them with 0 for the chart
+    
     const perDay = new Map(stats.daily.map((d) => [d._id, d.clicks]));
     const daily = Array.from({ length: range }, (_, i) => {
         const date = new Date(since.getTime() + i * DAY_MS).toISOString().slice(0, 10);
