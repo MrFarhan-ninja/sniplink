@@ -31,7 +31,7 @@ if (config.NODE_ENV === "production") {
 
     
     app.get(
-        ["/", "/login", "/register", "/dashboard", "/forgot-password", "/reset-password/:token", "/verify-email/:token"],
+        ["/", "/login", "/register", "/dashboard","/analytics/:id", "/forgot-password", "/reset-password/:token", "/verify-email/:token"],
         (req, res) => res.sendFile(path.join(distPath, "index.html"))
     );
 }

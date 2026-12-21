@@ -211,33 +211,27 @@ const [deleteError, setDeleteError] = useState("");
             </button>
         </span>
     ) : (
-        <span className="inline-flex items-center gap-2">
-            <CopyButton text={u.shortUrl} />
-            <button
-                onClick={() => {
-                    setDeleteError("");
-                    setConfirmId(u.id);
-                }}
-                className="rounded-md border border-slate-300 px-3 py-1.5 text-sm text-red-600 hover:bg-red-50"
-            >
-                Delete
-            </button>
-        </span>
+       <span className="inline-flex items-center gap-2">
+    <CopyButton text={u.shortUrl} />
+    <Link
+        to="/analytics/$id"
+        params={{ id: u.id }}
+        className="rounded-md border border-slate-300 px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-50"
+    >
+        Analytics
+    </Link>
+    <button
+        onClick={() => {
+            setDeleteError("");
+            setConfirmId(u.id);
+        }}
+        className="rounded-md border border-slate-300 px-3 py-1.5 text-sm text-red-600 hover:bg-red-50"
+    >
+        Delete
+    </button>
+</span>
     )}
 </td>
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 
 

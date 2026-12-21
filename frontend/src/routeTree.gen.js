@@ -17,6 +17,7 @@ import { Route as RegisterRouteImport } from './routes/register'
 import { Route as AuthedDashboardRouteImport } from './routes/_authed/dashboard'
 import { Route as ResetPasswordTokenRouteImport } from './routes/reset-password.$token'
 import { Route as VerifyEmailTokenRouteImport } from './routes/verify-email.$token'
+import { Route as AuthedAnalyticsIdRouteImport } from './routes/_authed/analytics.$id'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -57,9 +58,15 @@ const VerifyEmailTokenRoute = VerifyEmailTokenRouteImport.update({
   path: '/verify-email/$token',
   getParentRoute: () => rootRouteImport,
 })
+const AuthedAnalyticsIdRoute = AuthedAnalyticsIdRouteImport.update({
+  id: '/analytics/$id',
+  path: '/analytics/$id',
+  getParentRoute: () => AuthedRoute,
+})
 
 const AuthedRouteChildren = {
   AuthedDashboardRoute: AuthedDashboardRoute,
+  AuthedAnalyticsIdRoute: AuthedAnalyticsIdRoute,
 }
 
 const AuthedRouteWithChildren =

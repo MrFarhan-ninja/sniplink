@@ -2,6 +2,7 @@ import mongoose from "mongoose";
 import { createClick, getClickStats } from "../dao/click.dao.js";
 import { findUrlByIdAndUser } from "../dao/url.dao.js";
 import { NotFoundError } from "../utils/ApiError.js";
+import config from "../config/config.js";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const RANGES = [7, 30, 90];
@@ -44,6 +45,7 @@ export const getUrlAnalyticsService = async (urlId, userId, days) => {
         link: {
             id: urlDoc._id,
             shortCode: urlDoc.shortCode,
+            shortUrl: `${config.APP_URL}/${urlDoc.shortCode}`,
             fullUrl: urlDoc.fullUrl,
             allTimeClicks: urlDoc.clicks,
             createdAt: urlDoc.createdAt,

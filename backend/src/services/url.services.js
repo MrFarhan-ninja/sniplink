@@ -1,4 +1,4 @@
-
+import { recordClickService } from "./analytics.service.js";
 import mongoose from "mongoose";
 import config from "../config/config.js";
 import {
@@ -8,7 +8,8 @@ import {
     findUrlsByUser,
     getUserUrlStats,
     updateShortCodeByIdAndUser,
-    deleteUrlByIdAndUser
+    deleteUrlByIdAndUser,
+    findActiveUrlByShortCode
 } from "../dao/url.dao.js";
 import { generateNanoId } from "../utils/helper.js";
 import { BadRequestError, ConflictError, NotFoundError } from "../utils/ApiError.js";
@@ -30,9 +31,8 @@ const MAX_PAGE_SIZE = 50;
 
 const RESERVED = new Set([
     "api", "health", "login", "register", "dashboard", "admin", "me",
-    "forgot-password", "reset-password", "verify-email", "assets",
+    "forgot-password", "reset-password", "verify-email", "assets", "analytics",
 ]);
-
 
 const OWN_HOSTS = [config.APP_URL, config.FRONTEND_URL].map((u) => new URL(u).hostname);
 
@@ -110,9 +110,26 @@ export const createShortUrlService = async (fullUrl, customAlias, userId = null)
 };
 
 
-export const resolveShortUrlService = async (shortCode) => {
-    const urlDoc = await incrementClicksByShortCode(shortCode);
+// export const resolveShortUrlService = async (shortCode) => {
+//     const urlDoc = await incrementClicksByShortCode(shortCode);
+//     if (!urlDoc) throw new NotFoundError("Short link not found");
+//     return urlDoc.fullUrl;
+// };
+
+
+
+// Used by the redirect route. Returns the destination.
+// Bots get redirected but are not counted, so link previews don't inflate the numbers.
+export const resolveShortUrlService = async (shortCode, parsedClick) => {
+    const urlDoc = parsedClick.isBot
+        ? await findActiveUrlByShortCode(shortCode)
+        : await incrementClicksByShortCode(shortCode);
+
     if (!urlDoc) throw new NotFoundError("Short link not found");
+
+    // Not awaited on purpose: the visitor is redirected without waiting for this write
+    if (!parsedClick.isBot) recordClickService(urlDoc._id, parsedClick);
+
     return urlDoc.fullUrl;
 };
 
