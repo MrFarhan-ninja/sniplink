@@ -1,3 +1,4 @@
+import QrCode from "../components/QrCode";
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
@@ -185,7 +186,9 @@ function Home() {
                             {result.shortUrl}
                         </a>
                         <CopyButton text={result.shortUrl} />
+                        
                     </div>
+                        <QrCode url={result.shortUrl} />
                     <p className="mt-2 text-xs text-slate-400 truncate">Points to {result.fullUrl}</p>
 
                     <div className="mt-4 border-t border-slate-100 pt-4">
