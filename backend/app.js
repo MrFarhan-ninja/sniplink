@@ -43,9 +43,13 @@ app.use(errorHandler);
 
 const start = async () => {
     await connectDB(); // connect first, so the server never takes requests without a DB
-    app.listen(config.PORT, () => {
+    const server=app.listen(config.PORT,"0.0.0.0", () => {
         console.log(`Server running on port ${config.PORT}`);
     });
+
+
+     server.keepAliveTimeout = 120 * 1000;
+    server.headersTimeout = 125 * 1000; 
 };
 
 start().catch((err) => {
