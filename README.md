@@ -323,6 +323,36 @@ Fork the repo → create a branch → follow the existing layering (route → co
 
 ---
 
+
+##  AI Development Experience
+
+I used the **Code0 VS Code extension** as a planning and implementation assistant while building Sniplink. For each feature I described the goal, let Code0 generate a plan (stored under `~/.code0/plans/` and linked from the repo), reviewed and approved the plan, and then let it implement the tasks. I did not accept the output blindly. After each change I read the generated code, tested it myself with real requests in the browser and API client, and fixed or adjusted whatever didn't behave as expected. Code0 sped up boilerplate and wiring. I stayed responsible for the design decisions, the testing, and understanding every line.
+
+## 🛠️ Tasks Where I Used Code0
+
+### 1. Authentication Middleware (JWT)
+
+- **Prompt:** Write middleware to authenticate the user and get the user credentials.
+- **How Code0 helped:** Generated the middleware that reads the token, verifies it, and attaches the user to `req`.
+- **What I verified:** Requests with a valid token, a missing token, and an invalid or expired token. Protected routes return 401 when they should, and `req.user` holds the right data.
+- **Outcome:** Reusable `authMiddleware` protecting private routes such as the dashboard.
+
+### 2. Optional-Auth Middleware for the Create-Link Route
+
+- **Prompt:** Create an optional-auth version of `authMiddleware` so the create route works for both guests and logged-in users.
+- **How Code0 helped:** Produced a variant that attaches the user if a valid token exists, and otherwise lets the request continue as a guest instead of rejecting it.
+- **What I verified:** Created short links as a guest (no owner saved) and as a logged-in user (link saved against my account), and checked the database records for both cases.
+- **Outcome:** One create endpoint that supports both guest and authenticated users.
+
+### 3. Navbar with Auth Actions (TanStack Router + TanStack Query)
+
+- **Prompt:** Create a `Navbar.jsx` with dashboard, signup, login and logout, using the existing TanStack Router routes and TanStack Query auth flow.
+- **How Code0 helped:** Built the navbar component and set up the query logic so the links change based on login state.
+- **What I verified:** Logged-out users see Login and Signup. Logged-in users see Dashboard and Logout. Logout clears the session and the UI updates immediately, and navigation works across all routes.
+- **Outcome:** A working, state-aware navbar connected to the existing auth flow.
+
+
+
 <div align="center">
 
 ### 💛 If SnipLink helped you, a ⭐ takes two seconds and means a lot.
