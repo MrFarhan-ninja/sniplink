@@ -17,9 +17,13 @@ export default function Navbar() {
     return (
         <header className="bg-white border-b border-slate-200">
             <nav className="max-w-5xl mx-auto px-4 h-14 flex items-center justify-between">
-                <Link to="/" className="text-lg font-bold text-slate-900">
-                    Snip<span className="text-blue-600">Link</span>
-                </Link>
+               
+            <Link to="/" className="flex items-center gap-2 text-lg font-bold text-slate-900">
+    <img src="/logo-icon.svg" alt="" className="h-7 w-auto" />
+    <span>
+        Snip<span className="text-[#E9341D]">Link</span>
+    </span>
+</Link>
 
                 <div className="flex items-center gap-1">
                     
