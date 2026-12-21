@@ -51,3 +51,15 @@ export const getUserUrlStats = async (userId) => {
 
 export const deleteUrlByIdAndUser = (id, userId) =>
     Url.findOneAndDelete({ _id: id, user: userId });
+
+// A link the user owns, as a plain object. Used by the analytics page.
+export const findUrlByIdAndUser = (id, userId) =>
+    Url.findOne({ _id: id, user: userId }).lean();
+
+// Finds a link without counting a click, and skips expired links.
+// Bots get this one, so they are redirected but don't inflate the counter.
+export const findActiveUrlByShortCode = (shortCode) =>
+    Url.findOne({
+        shortCode,
+        $or: [{ expiresAt: null }, { expiresAt: { $gt: new Date() } }],
+    });
