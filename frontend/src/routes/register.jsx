@@ -1,4 +1,3 @@
-// updated by alpha: sign-up screen restyled with grouped fields and a success state card
 import { useState } from "react";
 import { createFileRoute, Link, Navigate } from "@tanstack/react-router";
 import { useAuth } from "../context/AuthContext";
@@ -58,16 +57,16 @@ function Register() {
                 title="Check your email"
                 subtitle={`We sent a verification link to ${form.email}. It expires in 30 minutes.`}
                 footer={
-                    <Link to="/login" className="font-semibold text-brand-700 hover:underline">
+                    <Link to="/login" className="font-semibold text-signal hover:underline">
                         Go to log in
                     </Link>
                 }
             >
-                <div className="flex items-start gap-3 rounded-xl bg-brand-50 p-3.5 text-sm text-brand-900 ring-1 ring-brand-100">
+                <div className="flex items-start gap-3 rounded-lg border border-signal-line bg-signal-dim p-3.5 text-sm text-signal">
                     <Icon name="check" className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={2.6} />
                     <p>
-                        Click the link in the email, then log in. Not there yet? Check your spam folder,
-                        or resend from the login page.
+                        Click the verification link in your inbox, then log in. Check spam if it hasn't
+                        arrived yet, or resend from the login screen.
                     </p>
                 </div>
             </AuthCard>
@@ -77,11 +76,11 @@ function Register() {
     return (
         <AuthCard
             title="Create your account"
-            subtitle="Track your links and see click counts."
+            subtitle="Keep your links permanently and track every click."
             footer={
                 <>
                     Already have an account?{" "}
-                    <Link to="/login" className="font-semibold text-brand-700 hover:underline">
+                    <Link to="/login" className="font-semibold text-signal hover:underline">
                         Log in
                     </Link>
                 </>
@@ -93,6 +92,7 @@ function Register() {
                     id="userName"
                     name="userName"
                     autoComplete="username"
+                    placeholder="farhan"
                     value={form.userName}
                     onChange={handleChange}
                     error={errors.userName}
@@ -103,6 +103,7 @@ function Register() {
                     name="email"
                     type="email"
                     autoComplete="email"
+                    placeholder="operator@domain.com"
                     value={form.email}
                     onChange={handleChange}
                     error={errors.email}
@@ -113,6 +114,7 @@ function Register() {
                     name="password"
                     type="password"
                     autoComplete="new-password"
+                    placeholder="••••••••"
                     hint="At least 8 characters"
                     value={form.password}
                     onChange={handleChange}
@@ -120,16 +122,19 @@ function Register() {
                 />
 
                 {serverError && (
-                    <p role="alert" className="flex items-start gap-2 rounded-xl bg-rose-50 px-3.5 py-3 text-sm text-rose-700">
+                    <p
+                        role="alert"
+                        className="flex items-start gap-2 rounded-lg border border-danger-line bg-danger-dim px-3.5 py-3 text-sm text-danger"
+                    >
                         <Icon name="alert" className="mt-0.5 h-4 w-4 shrink-0" />
-                        {serverError}
+                        <span>{serverError}</span>
                     </p>
                 )}
 
                 <button
                     type="submit"
                     disabled={submitting}
-                    className="w-full rounded-lg bg-gradient-to-br from-brand-500 to-brand-700 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:brightness-105 active:scale-[0.99] disabled:opacity-60"
+                    className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-signal py-2.5 font-mono text-sm font-semibold uppercase tracking-wider text-signal-ink transition hover:bg-signal-hover active:scale-[0.99] disabled:opacity-60"
                 >
                     {submitting ? "Creating account..." : "Sign up"}
                 </button>

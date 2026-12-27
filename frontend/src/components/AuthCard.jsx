@@ -1,59 +1,81 @@
-// updated by alpha: split-screen auth layout with a brand panel and labelled, accessible form card
-import { BrandMark, Wordmark } from "./Brand";
+import { Wordmark } from "./Brand";
 import Icon from "./Icon";
 
 const POINTS = [
-    { icon: "zap", text: "Shorten any link in a single keystroke" },
-    { icon: "chart", text: "See clicks, devices and referrers per link" },
-    { icon: "shield", text: "Verified accounts, expiring guest links" },
+    { code: "01", icon: "zap", text: "Shorten any URL in a single dispatch" },
+    { code: "02", icon: "chart", text: "Track clicks, devices, and referrers per link" },
+    { code: "03", icon: "shield", text: "Verified accounts with persistent custom aliases" },
 ];
 
 export default function AuthCard({ title, subtitle, children, footer }) {
     return (
-        <div className="relative min-h-[calc(100vh-4rem)] overflow-hidden">
-            {/* updated by alpha: soft brand wash behind the auth pages */}
-            <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10">
-                <div className="absolute -top-40 left-1/2 h-[26rem] w-[26rem] -translate-x-1/2 rounded-full bg-brand-200/40 blur-3xl" />
-                <div className="absolute -bottom-40 right-0 h-[22rem] w-[22rem] rounded-full bg-amber-100/60 blur-3xl" />
+        <div className="relative min-h-[calc(100vh-4rem)] overflow-hidden bg-canvas">
+            <div aria-hidden="true" className="pointer-events-none absolute inset-0">
+                <div className="bg-terminal-grid absolute inset-0 [mask-image:radial-gradient(ellipse_at_top,black,transparent_75%)]" />
+                <div className="absolute -top-32 left-1/2 h-80 w-[34rem] -translate-x-1/2 rounded-full bg-signal/10 blur-3xl" />
             </div>
 
-            <div className="mx-auto grid max-w-5xl items-center gap-10 px-4 py-10 lg:grid-cols-[1fr_minmax(0,26rem)] lg:py-16">
-                {/* updated by alpha: brand story panel, hidden on small screens to keep the form above the fold */}
+            <div className="relative mx-auto grid max-w-5xl items-center gap-10 px-4 py-10 sm:px-6 lg:grid-cols-[1fr_minmax(0,26rem)] lg:py-16">
                 <aside className="animate-fade-up hidden lg:block">
-                    <div className="flex items-center gap-3">
-                        <BrandMark />
-                        <Wordmark />
+                    <div className="inline-flex items-center gap-3">
+                        <span className="rounded bg-signal px-2 py-1 font-mono text-[11px] font-semibold tracking-wider text-signal-ink">
+                            SL-01
+                        </span>
+                        <Wordmark size="md" />
                     </div>
-                    <h2 className="mt-8 text-3xl font-bold leading-tight tracking-tight text-slate-900">
-                        Links that stay
-                        <span className="text-gradient-brand"> short, fast and measured</span>.
+
+                    <div className="mt-8 flex items-center gap-2 font-mono text-xs uppercase tracking-wider text-amberled">
+                        <span>Operator Access Terminal</span>
+                        <span>·</span>
+                        <span>Auth Gate</span>
+                    </div>
+
+                    <h2 className="mt-3 text-4xl font-bold leading-[1.1] tracking-tight text-ink">
+                        Links that stay{" "}
+                        <span className="text-signal">short, fast, and measured.</span>
                     </h2>
-                    <p className="mt-3 max-w-md text-sm leading-relaxed text-slate-600">
-                        SnipLink keeps every link you shorten in one place, with QR codes and click
-                        analytics attached to each one.
+                    <p className="mt-4 max-w-md text-sm leading-relaxed text-muted">
+                        SnipLink keeps every route you shorten inside one control board, with QR codes
+                        and real-time click telemetry attached to each link.
                     </p>
+
                     <ul className="mt-8 space-y-3">
                         {POINTS.map((p) => (
-                            <li key={p.text} className="flex items-center gap-3 text-sm text-slate-700">
-                                <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-white text-brand-600 shadow-sm ring-1 ring-slate-200">
-                                    <Icon name={p.icon} className="h-4 w-4" />
+                            <li
+                                key={p.code}
+                                className="flex items-center gap-3 rounded-lg border border-line bg-panel px-4 py-3 text-sm text-ink shadow-card"
+                            >
+                                <span className="rounded border border-line bg-canvas px-1.5 py-0.5 font-mono text-[11px] text-amberled">
+                                    {p.code}
                                 </span>
-                                {p.text}
+                                <Icon name={p.icon} className="h-4 w-4 shrink-0 text-signal" />
+                                <span>{p.text}</span>
                             </li>
                         ))}
                     </ul>
                 </aside>
 
                 <div className="animate-pop w-full">
-                    <div className="rounded-2xl border border-slate-200/80 bg-white/90 p-6 shadow-card backdrop-blur sm:p-8">
-                        <h1 className="text-2xl font-bold tracking-tight text-slate-900">{title}</h1>
-                        {subtitle && <p className="mt-1.5 text-sm leading-relaxed text-slate-500">{subtitle}</p>}
-                        <div className="mt-7">{children}</div>
-                        {footer && (
-                            <div className="mt-7 border-t border-slate-100 pt-5 text-center text-sm text-slate-500">
-                                {footer}
-                            </div>
-                        )}
+                    <div className="overflow-hidden rounded-xl border border-line bg-panel shadow-card">
+                        <div className="flex items-center justify-between border-b border-line bg-elevated/60 px-6 py-3 font-mono text-[11px] uppercase tracking-wider text-muted">
+                            <span className="flex items-center gap-2">
+                                <span className="led-dot h-1.5 w-1.5 rounded-full bg-signal" />
+                                Access Panel
+                            </span>
+                            <span className="text-amberled">SL-AUTH</span>
+                        </div>
+                        <div className="p-6 sm:p-8">
+                            <h1 className="text-2xl font-bold tracking-tight text-ink">{title}</h1>
+                            {subtitle && (
+                                <p className="mt-1.5 text-sm leading-relaxed text-muted">{subtitle}</p>
+                            )}
+                            <div className="mt-6">{children}</div>
+                            {footer && (
+                                <div className="mt-6 border-t border-line pt-5 text-center text-sm text-muted">
+                                    {footer}
+                                </div>
+                            )}
+                        </div>
                     </div>
                 </div>
             </div>

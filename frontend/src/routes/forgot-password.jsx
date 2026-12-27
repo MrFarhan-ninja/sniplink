@@ -1,4 +1,3 @@
-// updated by alpha: forgot-password screen restyled for the new auth panel
 import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { forgotPassword } from "../api/auth";
@@ -40,16 +39,16 @@ function ForgotPassword() {
                 title="Check your email"
                 subtitle="If an account exists for that email, we sent a reset link. It expires in 15 minutes."
                 footer={
-                    <Link to="/login" className="font-semibold text-brand-700 hover:underline">
+                    <Link to="/login" className="font-semibold text-signal hover:underline">
                         Back to log in
                     </Link>
                 }
             >
-                <div className="flex items-start gap-3 rounded-xl bg-brand-50 p-3.5 text-sm text-brand-900 ring-1 ring-brand-100">
+                <div className="flex items-start gap-3 rounded-lg border border-signal-line bg-signal-dim p-3.5 text-sm text-signal">
                     <Icon name="shield" className="mt-0.5 h-4 w-4 shrink-0" />
                     <p>
-                        The message is the same whether or not the email is registered, so nobody can use
-                        this form to find out who has an account.
+                        This message is identical whether or not the email is registered, so nobody can
+                        probe which accounts exist.
                     </p>
                 </div>
             </AuthCard>
@@ -59,9 +58,9 @@ function ForgotPassword() {
     return (
         <AuthCard
             title="Forgot your password?"
-            subtitle="Enter your email and we'll send you a reset link."
+            subtitle="Enter your email and we'll dispatch a reset link."
             footer={
-                <Link to="/login" className="font-semibold text-brand-700 hover:underline">
+                <Link to="/login" className="font-semibold text-signal hover:underline">
                     Back to log in
                 </Link>
             }
@@ -72,6 +71,7 @@ function ForgotPassword() {
                     id="email"
                     type="email"
                     autoComplete="email"
+                    placeholder="operator@domain.com"
                     value={email}
                     onChange={(e) => {
                         setEmail(e.target.value);
@@ -82,7 +82,7 @@ function ForgotPassword() {
                 <button
                     type="submit"
                     disabled={submitting}
-                    className="w-full rounded-lg bg-gradient-to-br from-brand-500 to-brand-700 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:brightness-105 active:scale-[0.99] disabled:opacity-60"
+                    className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-signal py-2.5 font-mono text-sm font-semibold uppercase tracking-wider text-signal-ink transition hover:bg-signal-hover active:scale-[0.99] disabled:opacity-60"
                 >
                     {submitting ? "Sending..." : "Send reset link"}
                 </button>

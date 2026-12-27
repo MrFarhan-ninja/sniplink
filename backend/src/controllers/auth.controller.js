@@ -47,10 +47,13 @@ export const register_user = wrapAsync(async (req, res) => {
 });
 
 export const login_user = wrapAsync(async (req, res) => {
-    const { email, password } = req.body;
-    if (!email || !password) throw new BadRequestError("Email and password are required");
+    const identifier = (req.body.identifier ?? req.body.email ?? "").trim();
+    const { password } = req.body;
+    if (!identifier || !password) {
+        throw new BadRequestError("Email or username and password are required");
+    }
 
-    const { user, accessToken, refreshToken } = await loginUser(email, password);
+    const { user, accessToken, refreshToken } = await loginUser(identifier, password);
 
     setAuthCookies(res, accessToken, refreshToken);
     res.status(200).json({ success: true, message: "login success", user });
@@ -81,12 +84,11 @@ export const profileverify = wrapAsync(async (req, res) => {
 });
 
 export const resend_verification = wrapAsync(async (req, res) => {
-    const { email } = req.body;
-    if (!email) throw new BadRequestError("Email is required");
+    const identifier = (req.body.identifier ?? req.body.email ?? "").trim();
+    if (!identifier) throw new BadRequestError("Email or username is required");
 
-    await resendVerification(email);
+    await resendVerification(identifier);
 
-    
     res.status(200).json({
         success: true,
         message: "If that account exists and is unverified, an email was sent.",

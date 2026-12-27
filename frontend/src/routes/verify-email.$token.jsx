@@ -1,4 +1,3 @@
-// updated by alpha: verify-email screen restyled with loading, success and error states
 import { useEffect, useRef, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { verifyEmail } from "../api/auth";
@@ -12,7 +11,7 @@ export const Route = createFileRoute("/verify-email/$token")({
 
 function VerifyEmail() {
     const { token } = Route.useParams();
-    const [status, setStatus] = useState("loading"); // loading | success | error
+    const [status, setStatus] = useState("loading");
     const [message, setMessage] = useState("");
     const called = useRef(false);
 
@@ -30,10 +29,12 @@ function VerifyEmail() {
 
     if (status === "loading") {
         return (
-            <AuthCard title="Verifying your email..." subtitle="This takes a second.">
-                <div className="flex items-center gap-3 rounded-xl bg-slate-50 p-4 text-sm text-slate-600">
-                    <span className="h-5 w-5 animate-spin rounded-full border-2 border-slate-300 border-t-brand-600" />
-                    Checking your verification link...
+            <AuthCard title="Verifying your email..." subtitle="This only takes a moment.">
+                <div className="flex flex-col gap-3 rounded-lg border border-line bg-canvas p-4">
+                    <div className="h-1 w-full overflow-hidden rounded-full bg-line">
+                        <div className="animate-train h-full w-1/4 rounded-full bg-signal" />
+                    </div>
+                    <p className="font-mono text-xs text-muted">Validating verification token...</p>
                 </div>
             </AuthCard>
         );
@@ -41,16 +42,16 @@ function VerifyEmail() {
 
     if (status === "success") {
         return (
-            <AuthCard title="Email verified" subtitle="Your account is ready. You can log in now.">
-                <div className="mb-4 flex items-center gap-3 rounded-xl bg-emerald-50 p-3.5 text-sm text-emerald-800 ring-1 ring-emerald-100">
-                    <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-emerald-600 text-white">
+            <AuthCard title="Email verified" subtitle="Your account is active. You can log in now.">
+                <div className="mb-4 flex items-center gap-3 rounded-lg border border-signal-line bg-signal-dim p-3.5 text-sm text-signal">
+                    <span className="grid h-6 w-6 shrink-0 place-items-center rounded-md bg-signal text-signal-ink">
                         <Icon name="check" className="h-3.5 w-3.5" strokeWidth={3} />
                     </span>
-                    Verification complete.
+                    <span>Verification complete.</span>
                 </div>
                 <Link
                     to="/login"
-                    className="block w-full rounded-lg bg-gradient-to-br from-brand-500 to-brand-700 py-2.5 text-center text-sm font-semibold text-white shadow-sm transition hover:brightness-105"
+                    className="block w-full rounded-lg bg-signal py-2.5 text-center font-mono text-sm font-semibold uppercase tracking-wider text-signal-ink transition hover:bg-signal-hover"
                 >
                     Go to log in
                 </Link>
@@ -63,18 +64,18 @@ function VerifyEmail() {
             title="Couldn't verify your email"
             subtitle={message}
             footer={
-                <Link to="/register" className="font-semibold text-brand-700 hover:underline">
+                <Link to="/register" className="font-semibold text-signal hover:underline">
                     Create a new account
                 </Link>
             }
         >
-            <p className="mb-4 rounded-xl bg-slate-50 px-3.5 py-3 text-sm leading-relaxed text-slate-600">
-                The link may have expired (links last 30 minutes) or was already used. Log in with your
-                email and password, and you'll get a button to send a new link.
+            <p className="mb-4 rounded-lg border border-amberled-line bg-amberled-dim px-3.5 py-3 text-sm leading-relaxed text-amberled">
+                The link may have expired (30 minutes) or already been used. Try logging in to request a
+                fresh verification email.
             </p>
             <Link
                 to="/login"
-                className="block w-full rounded-lg bg-gradient-to-br from-brand-500 to-brand-700 py-2.5 text-center text-sm font-semibold text-white shadow-sm transition hover:brightness-105"
+                className="block w-full rounded-lg bg-signal py-2.5 text-center font-mono text-sm font-semibold uppercase tracking-wider text-signal-ink transition hover:bg-signal-hover"
             >
                 Go to log in
             </Link>

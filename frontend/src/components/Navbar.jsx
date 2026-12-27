@@ -1,14 +1,14 @@
-// updated by alpha: sticky translucent navbar with a mobile menu and brand mark
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useAuth } from "../context/AuthContext";
 import Brand from "./Brand";
 import Icon from "./Icon";
+import ThemeToggle from "./ThemeToggle";
 
 const linkBase =
-    "rounded-lg px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-100";
-const linkIdle = "text-slate-600 hover:bg-slate-100 hover:text-slate-900";
-const linkActive = "bg-brand-50 text-brand-700 ring-1 ring-brand-100";
+    "inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 font-mono text-xs font-medium uppercase tracking-wider transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal/40";
+const linkIdle = "border-transparent text-muted hover:border-line hover:bg-elevated hover:text-ink";
+const linkActive = "border-signal-line bg-signal-dim text-signal";
 
 export default function Navbar() {
     const { user, loading, logout } = useAuth();
@@ -16,7 +16,6 @@ export default function Navbar() {
     const pathname = useRouterState({ select: (s) => s.location.pathname });
     const [open, setOpen] = useState(false);
 
-    // updated by alpha: collapse the mobile menu after navigation
     useEffect(() => {
         setOpen(false);
     }, [pathname]);
@@ -27,95 +26,119 @@ export default function Navbar() {
     };
 
     return (
-        <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/85 backdrop-blur">
-            <nav className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4">
-                <Brand />
+        <header className="sticky top-0 z-30 border-b border-line bg-panel/95 backdrop-blur">
+            <nav className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
+                <Brand showBadge showSubtitle />
 
-                <div className="hidden items-center gap-1 sm:flex">
+                <div className="hidden items-center gap-2 sm:flex">
+                    <ThemeToggle />
+
                     {loading ? (
-                        <span className="h-8 w-24 animate-pulse rounded-lg bg-slate-100" />
+                        <span className="skeleton h-9 w-28 rounded-lg" />
                     ) : user ? (
                         <>
                             <Link
                                 to="/dashboard"
-                                className={linkBase + " " + linkIdle}
+                                className={`${linkBase} ${linkIdle}`}
                                 activeProps={{ className: `${linkBase} ${linkActive}` }}
                             >
+                                <Icon name="chart" className="h-3.5 w-3.5" />
                                 Dashboard
                             </Link>
-                            <span className="mx-1 hidden h-6 w-px bg-slate-200 md:block" />
-                            <span className="hidden items-center gap-1.5 rounded-lg px-2 py-1 text-sm text-slate-500 md:inline-flex">
-                                <Icon name="user" className="h-3.5 w-3.5" />
+                            <span className="mx-0.5 hidden h-5 w-px bg-line md:block" />
+                            <span className="hidden items-center gap-1.5 rounded-full border border-signal-line bg-signal-dim px-3 py-1 font-mono text-[11px] font-medium text-signal md:inline-flex">
+                                <span className="led-dot h-1.5 w-1.5 rounded-full bg-signal" />
                                 {user.userName}
                             </span>
                             <button
+                                type="button"
                                 onClick={handleLogout}
-                                className="ml-1 rounded-lg bg-slate-900 px-3.5 py-2 text-sm font-medium text-white transition hover:bg-slate-700 active:scale-[0.98]"
+                                className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-line bg-elevated px-3 font-mono text-xs font-medium uppercase tracking-wider text-ink transition hover:border-danger-line hover:bg-danger-dim hover:text-danger"
                             >
+                                <Icon name="logout" className="h-3.5 w-3.5" />
                                 Log out
                             </button>
                         </>
                     ) : (
                         <>
+                            <span className="hidden items-center gap-2 rounded-full border border-signal-line bg-signal-dim px-3 py-1 font-mono text-[11px] font-medium text-signal lg:inline-flex">
+                                <span className="led-dot h-1.5 w-1.5 rounded-full bg-signal" />
+                                EDGE ONLINE
+                            </span>
                             <Link
                                 to="/login"
-                                className={linkBase + " " + linkIdle}
+                                className={`${linkBase} ${linkIdle}`}
                                 activeProps={{ className: `${linkBase} ${linkActive}` }}
                             >
                                 Log in
                             </Link>
                             <Link
                                 to="/register"
-                                className="ml-1 rounded-lg bg-brand-600 px-3.5 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-700 active:scale-[0.98]"
+                                className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-signal px-3.5 font-mono text-xs font-semibold uppercase tracking-wider text-signal-ink transition hover:bg-signal-hover active:scale-[0.98]"
                             >
                                 Sign up
+                                <Icon name="arrow-right" className="h-3.5 w-3.5" />
                             </Link>
                         </>
                     )}
                 </div>
 
-                {/* updated by alpha: mobile trigger keeps the header usable under 640px */}
-                <button
-                    type="button"
-                    onClick={() => setOpen((v) => !v)}
-                    aria-expanded={open}
-                    aria-controls="navbar-mobile"
-                    aria-label={open ? "Close menu" : "Open menu"}
-                    className="rounded-lg border border-slate-300 p-2 text-slate-600 sm:hidden"
-                >
-                    <Icon name={open ? "close" : "menu"} className="h-4 w-4" />
-                </button>
+                <div className="flex items-center gap-2 sm:hidden">
+                    <ThemeToggle compact />
+                    <button
+                        type="button"
+                        onClick={() => setOpen((v) => !v)}
+                        aria-expanded={open}
+                        aria-controls="navbar-mobile"
+                        aria-label={open ? "Close menu" : "Open menu"}
+                        className="grid h-9 w-9 place-items-center rounded-lg border border-line bg-elevated text-ink transition hover:border-signal"
+                    >
+                        <Icon name={open ? "close" : "menu"} className="h-4 w-4" />
+                    </button>
+                </div>
             </nav>
 
             {open && (
-                <div id="navbar-mobile" className="animate-fade-in border-t border-slate-200 bg-white px-4 py-3 sm:hidden">
-                    <div className="flex flex-col gap-1">
+                <div
+                    id="navbar-mobile"
+                    className="animate-fade-in border-t border-line bg-panel px-4 py-3 sm:hidden"
+                >
+                    <div className="flex flex-col gap-1.5">
                         {user ? (
                             <>
-                                <Link to="/dashboard" className={linkBase + " " + linkIdle}>
+                                <Link to="/dashboard" className={`${linkBase} ${linkIdle} w-full justify-start`}>
+                                    <Icon name="chart" className="h-3.5 w-3.5" />
                                     Dashboard
                                 </Link>
-                                <Link to="/" className={linkBase + " " + linkIdle}>
+                                <Link to="/" className={`${linkBase} ${linkIdle} w-full justify-start`}>
+                                    <Icon name="scissors" className="h-3.5 w-3.5" />
                                     New link
                                 </Link>
-                                <p className="px-3 pt-2 text-xs text-slate-500">Signed in as {user.userName}</p>
+                                <div className="my-1 border-t border-line pt-2">
+                                    <p className="px-3 font-mono text-[11px] uppercase tracking-wider text-muted">
+                                        Operator: <span className="text-ink">{user.userName}</span>
+                                    </p>
+                                </div>
                                 <button
+                                    type="button"
                                     onClick={handleLogout}
-                                    className="mt-2 rounded-lg bg-slate-900 px-3 py-2 text-sm font-medium text-white"
+                                    className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-danger-line bg-danger-dim px-3 py-2 font-mono text-xs font-semibold uppercase tracking-wider text-danger"
                                 >
+                                    <Icon name="logout" className="h-3.5 w-3.5" />
                                     Log out
                                 </button>
                             </>
                         ) : (
                             <>
-                                <Link to="/login" className={linkBase + " " + linkIdle}>
+                                <Link to="/login" className={`${linkBase} ${linkIdle} w-full justify-start`}>
                                     Log in
                                 </Link>
                                 <Link
                                     to="/register"
-                                    className="mt-1 rounded-lg bg-brand-600 px-3 py-2 text-center text-sm font-semibold text-white"
+                                    className="mt-1 inline-flex items-center justify-center gap-1.5 rounded-lg bg-signal px-3 py-2.5 font-mono text-xs font-semibold uppercase tracking-wider text-signal-ink"
                                 >
                                     Sign up
+                                    <Icon name="arrow-right" className="h-3.5 w-3.5" />
                                 </Link>
                             </>
                         )}

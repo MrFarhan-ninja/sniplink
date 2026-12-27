@@ -35,8 +35,8 @@ export function AuthProvider({ children }) {
         return () => window.removeEventListener("auth:expired", handleExpired);
     }, []);
 
-    const login = useCallback(async (email, password) => {
-        const res = await api.post("/api/auth/login", { email, password });
+    const login = useCallback(async (identifier, password) => {
+        const res = await api.post("/api/auth/login", { identifier, password });
         setUser(res.data.user);
         return res.data.user;
     }, []);

@@ -1,52 +1,48 @@
-// updated by alpha: brand mark used by the navbar, sidebar and auth panel
 import { Link } from "@tanstack/react-router";
+import { useTheme } from "../context/ThemeContext";
 
-export function BrandMark({ size = "md" }) {
-    const box = size === "sm" ? "h-8 w-8 rounded-lg" : "h-9 w-9 rounded-xl";
-    const glyph = size === "sm" ? "h-4 w-4" : "h-5 w-5";
+export function BrandMark({ size = "md", className = "" }) {
+    const dim = size === "sm" ? "h-6 w-auto" : size === "lg" ? "h-9 w-auto" : "h-7 w-auto";
     return (
-        <span
-            className={`grid place-items-center ${box} bg-gradient-to-br from-brand-500 via-brand-600 to-brand-700 text-white shadow-sm ring-1 ring-brand-700/20`}
+        <img
+            src="/logo-icon.svg"
+            alt=""
+            aria-hidden="true"
+            className={`${dim} shrink-0 select-none ${className}`}
+        />
+    );
+}
+
+export function Wordmark({ size = "md", className = "" }) {
+    const { isDark } = useTheme();
+    const height = size === "sm" ? "h-6" : size === "lg" ? "h-9" : "h-7";
+    return (
+        <img
+            src={isDark ? "/logo-dark.svg" : "/logo-light.svg"}
+            alt="SnipLink"
+            className={`${height} w-auto shrink-0 select-none ${className}`}
+        />
+    );
+}
+
+export default function Brand({ to = "/", size = "md", showBadge = false, showSubtitle = false }) {
+    return (
+        <Link
+            to={to}
+            aria-label="SnipLink home"
+            className="group inline-flex items-center gap-3 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-signal/40"
         >
-            <svg viewBox="0 0 24 24" fill="none" className={glyph} aria-hidden="true">
-                <path
-                    d="M9.5 14.5 14.5 9.5"
-                    stroke="currentColor"
-                    strokeWidth="1.9"
-                    strokeLinecap="round"
-                />
-                <path
-                    d="M12.8 6.6l1.9-1.9a3.9 3.9 0 0 1 5.5 5.5l-1.9 1.9"
-                    stroke="currentColor"
-                    strokeWidth="1.9"
-                    strokeLinecap="round"
-                />
-                <path
-                    d="M11.2 17.4l-1.9 1.9a3.9 3.9 0 0 1-5.5-5.5l1.9-1.9"
-                    stroke="currentColor"
-                    strokeWidth="1.9"
-                    strokeLinecap="round"
-                />
-            </svg>
-        </span>
-    );
-}
-
-export function Wordmark({ size = "md", tone = "dark" }) {
-    const text = size === "sm" ? "text-base" : "text-lg";
-    return (
-        <span className={`${text} font-extrabold tracking-tight ${tone === "light" ? "text-white" : "text-slate-900"}`}>
-            Snip<span className="text-brand-600">Link</span>
-        </span>
-    );
-}
-
-// updated by alpha: convenience wrapper so every surface links home consistently
-export default function Brand({ to = "/", size = "md", tone = "dark" }) {
-    return (
-        <Link to={to} className="group flex items-center gap-2.5 outline-none" aria-label="SnipLink home">
-            <BrandMark size={size} />
-            <Wordmark size={size} tone={tone} />
+            {showBadge && (
+                <span className="hidden rounded bg-signal px-2 py-1 font-mono text-[11px] font-semibold tracking-wider text-signal-ink sm:inline-block">
+                    SL-01
+                </span>
+            )}
+            <Wordmark size={size} />
+            {showSubtitle && (
+                <span className="hidden border-l border-line pl-3 font-mono text-[11px] tracking-wider text-muted md:inline">
+                    LINK CONTROL CENTER
+                </span>
+            )}
         </Link>
     );
 }

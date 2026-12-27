@@ -1,7 +1,7 @@
 import api from "./axios";
 
-export const resendVerification = (email) =>
-    api.post("/api/auth/resend-verification", { email });
+export const resendVerification = (identifier) =>
+    api.post("/api/auth/resend-verification", { identifier, email: identifier });
 
 export const verifyEmail = (token) =>
     api.get(`/api/auth/profileverify/${token}`);

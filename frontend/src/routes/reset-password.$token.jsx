@@ -1,4 +1,3 @@
-// updated by alpha: reset-password screen restyled with password rules and a success card
 import { useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { resetPassword } from "../api/auth";
@@ -38,7 +37,6 @@ function ResetPassword() {
         setSubmitting(true);
         try {
             await resetPassword(token, form.password);
-
             window.dispatchEvent(new Event("auth:expired"));
             setDone(true);
             setTimeout(() => navigate({ to: "/login" }), 2500);
@@ -53,23 +51,23 @@ function ResetPassword() {
         return (
             <AuthCard
                 title="Password updated"
-                subtitle="You can now log in with your new password. Taking you to the login page..."
+                subtitle="You can now log in with your new password. Redirecting to login..."
                 footer={
-                    <Link to="/login" className="font-semibold text-brand-700 hover:underline">
+                    <Link to="/login" className="font-semibold text-signal hover:underline">
                         Log in now
                     </Link>
                 }
             >
-                <div className="flex items-start gap-3 rounded-xl bg-emerald-50 p-3.5 text-sm text-emerald-800 ring-1 ring-emerald-100">
+                <div className="flex items-start gap-3 rounded-lg border border-signal-line bg-signal-dim p-3.5 text-sm text-signal">
                     <Icon name="shield" className="mt-0.5 h-4 w-4 shrink-0" />
-                    <p>For your safety, you were logged out everywhere else.</p>
+                    <p>For security, all other active sessions were signed out.</p>
                 </div>
             </AuthCard>
         );
     }
 
     return (
-        <AuthCard title="Set a new password" subtitle="Choose a password you haven't used before.">
+        <AuthCard title="Set a new password" subtitle="Choose a strong password you haven't used before.">
             <form onSubmit={handleSubmit} className="space-y-4" noValidate>
                 <FormField
                     label="New password"
@@ -77,6 +75,7 @@ function ResetPassword() {
                     name="password"
                     type="password"
                     autoComplete="new-password"
+                    placeholder="••••••••"
                     hint="At least 8 characters"
                     value={form.password}
                     onChange={handleChange}
@@ -88,18 +87,25 @@ function ResetPassword() {
                     name="confirm"
                     type="password"
                     autoComplete="new-password"
+                    placeholder="••••••••"
                     value={form.confirm}
                     onChange={handleChange}
                     error={errors.confirm}
                 />
 
                 {serverError && (
-                    <div role="alert" className="space-y-1 rounded-xl bg-rose-50 px-3.5 py-3 text-sm text-rose-700">
+                    <div
+                        role="alert"
+                        className="space-y-1.5 rounded-lg border border-danger-line bg-danger-dim px-3.5 py-3 text-sm text-danger"
+                    >
                         <p className="flex items-start gap-2">
                             <Icon name="alert" className="mt-0.5 h-4 w-4 shrink-0" />
-                            {serverError}
+                            <span>{serverError}</span>
                         </p>
-                        <Link to="/forgot-password" className="font-medium text-brand-700 underline">
+                        <Link
+                            to="/forgot-password"
+                            className="font-mono text-xs font-semibold text-amberled underline"
+                        >
                             Request a new link
                         </Link>
                     </div>
@@ -108,7 +114,7 @@ function ResetPassword() {
                 <button
                     type="submit"
                     disabled={submitting}
-                    className="w-full rounded-lg bg-gradient-to-br from-brand-500 to-brand-700 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:brightness-105 active:scale-[0.99] disabled:opacity-60"
+                    className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-signal py-2.5 font-mono text-sm font-semibold uppercase tracking-wider text-signal-ink transition hover:bg-signal-hover active:scale-[0.99] disabled:opacity-60"
                 >
                     {submitting ? "Saving..." : "Update password"}
                 </button>
