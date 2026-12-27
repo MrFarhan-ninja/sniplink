@@ -92,7 +92,7 @@ function Register() {
                     id="userName"
                     name="userName"
                     autoComplete="username"
-                    placeholder="farhan"
+                    placeholder="username"
                     value={form.userName}
                     onChange={handleChange}
                     error={errors.userName}

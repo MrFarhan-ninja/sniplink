@@ -84,7 +84,7 @@ function Login() {
                     name="identifier"
                     type="text"
                     autoComplete="username"
-                    placeholder="farhan or operator@domain.com"
+                    placeholder="your email or username"
                     value={form.identifier}
                     onChange={handleChange}
                     error={errors.identifier}
