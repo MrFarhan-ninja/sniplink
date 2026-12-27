@@ -1,8 +1,10 @@
+// updated by alpha: analytics page rebuilt with stat cards, segmented range control and refined charts
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { getUrlAnalytics } from "../../api/urls";
 import { getErrorMessage } from "../../api/axios";
 import CopyButton from "../../components/CopyButton";
+import Icon from "../../components/Icon";
 
 const RANGES = [7, 30, 90];
 
@@ -25,11 +27,21 @@ const formatDay = (date) =>
         timeZone: "UTC",
     });
 
-function StatCard({ label, value }) {
+function StatCard({ label, value, icon, accent = "brand" }) {
+    const tones = {
+        brand: "bg-brand-50 text-brand-600 ring-1 ring-brand-100",
+        emerald: "bg-emerald-50 text-emerald-600 ring-1 ring-emerald-100",
+        slate: "bg-slate-900 text-white",
+    };
     return (
-        <div className="bg-white border border-slate-200 rounded-xl p-4">
-            <p className="text-sm text-slate-500">{label}</p>
-            <p className="text-2xl font-bold text-slate-900">{value}</p>
+        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+            <div className="flex items-center justify-between">
+                <p className="text-xs font-medium uppercase tracking-wide text-slate-500">{label}</p>
+                <span className={`grid h-8 w-8 place-items-center rounded-lg ${tones[accent]}`}>
+                    <Icon name={icon} className="h-4 w-4" />
+                </span>
+            </div>
+            <p className="mt-3 text-3xl font-bold tracking-tight text-slate-900">{value}</p>
         </div>
     );
 }
@@ -39,29 +51,39 @@ function ClicksChart({ daily }) {
     const max = Math.max(peak, 1);
 
     return (
-        <section className="bg-white border border-slate-200 rounded-xl p-5">
-            <h2 className="text-sm font-semibold text-slate-900">Clicks per day</h2>
+        <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+            <div className="flex items-center justify-between">
+                <h2 className="flex items-center gap-1.5 text-sm font-semibold text-slate-900">
+                    <Icon name="chart" className="h-4 w-4 text-slate-400" />
+                    Clicks per day
+                </h2>
+                <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600">
+                    peak {peak}
+                </span>
+            </div>
             <div
                 role="img"
                 aria-label={`Bar chart of clicks per day. The busiest day had ${peak} clicks.`}
-                className="mt-4 flex items-end gap-px h-40 border-b border-slate-200"
+                className="mt-4 flex h-40 items-end gap-px border-b border-slate-200"
             >
                 {daily.map((d) => (
                     <div
                         key={d.date}
                         title={`${formatDay(d.date)}: ${d.clicks} click${d.clicks === 1 ? "" : "s"}`}
-                        className="flex-1 h-full flex items-end"
+                        className="group flex h-full flex-1 items-end"
                     >
                         <div
-                            className={`w-full ${
-                                d.clicks ? "bg-blue-500 hover:bg-blue-600 rounded-t-sm" : "bg-slate-200"
+                            className={`w-full transition-colors ${
+                                d.clicks
+                                    ? "rounded-t-sm bg-brand-500 group-hover:bg-brand-600"
+                                    : "bg-slate-200"
                             }`}
                             style={{ height: d.clicks ? `${Math.max((d.clicks / max) * 100, 3)}%` : "2px" }}
                         />
                     </div>
                 ))}
             </div>
-            <div className="mt-1 flex justify-between text-xs text-slate-400">
+            <div className="mt-2 flex justify-between text-xs text-slate-400">
                 <span>{formatDay(daily[0].date)}</span>
                 <span>Busiest day: {peak}</span>
                 <span>{formatDay(daily[daily.length - 1].date)}</span>
@@ -70,10 +92,13 @@ function ClicksChart({ daily }) {
     );
 }
 
-function Breakdown({ title, rows, total, capitalize = false }) {
+function Breakdown({ title, icon, rows, total, capitalize = false }) {
     return (
-        <section className="bg-white border border-slate-200 rounded-xl p-5">
-            <h2 className="text-sm font-semibold text-slate-900">{title}</h2>
+        <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+            <h2 className="flex items-center gap-1.5 text-sm font-semibold text-slate-900">
+                <Icon name={icon} className="h-4 w-4 text-slate-400" />
+                {title}
+            </h2>
             {rows.length === 0 ? (
                 <p className="mt-3 text-sm text-slate-400">No data yet</p>
             ) : (
@@ -86,12 +111,15 @@ function Breakdown({ title, rows, total, capitalize = false }) {
                                     <span className={`truncate text-slate-700 ${capitalize ? "capitalize" : ""}`}>
                                         {r.name}
                                     </span>
-                                    <span className="shrink-0 text-slate-500">
+                                    <span className="shrink-0 tabular-nums text-slate-500">
                                         {r.clicks} · {pct}%
                                     </span>
                                 </div>
-                                <div className="mt-1 h-1.5 rounded bg-slate-100">
-                                    <div className="h-1.5 rounded bg-blue-500" style={{ width: `${pct}%` }} />
+                                <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-slate-100">
+                                    <div
+                                        className="h-full rounded-full bg-gradient-to-r from-brand-400 to-brand-600"
+                                        style={{ width: `${pct}%` }}
+                                    />
                                 </div>
                             </li>
                         );
@@ -117,25 +145,32 @@ function Analytics() {
     const setDays = (d) => navigate({ search: { days: d } });
 
     return (
-        <div className="max-w-5xl mx-auto px-4 py-10">
-            <Link to="/dashboard" className="text-sm text-blue-600 hover:underline">
-                ← Back to your links
+        <div>
+            <Link
+                to="/dashboard"
+                className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-500 transition hover:text-slate-900"
+            >
+                <Icon name="arrow-left" className="h-4 w-4" />
+                Back to your links
             </Link>
 
             {isPending && (
                 <div className="mt-6 space-y-3" aria-busy="true">
-                    <div className="h-10 w-72 rounded-lg bg-slate-200 animate-pulse" />
-                    <div className="h-24 rounded-lg bg-slate-200 animate-pulse" />
-                    <div className="h-48 rounded-lg bg-slate-200 animate-pulse" />
+                    <div className="skeleton h-12 w-72 rounded-xl" />
+                    <div className="skeleton h-24 rounded-2xl" />
+                    <div className="skeleton h-56 rounded-2xl" />
                 </div>
             )}
 
             {isError && !data && (
-                <div role="alert" className="mt-6 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">
-                    {getErrorMessage(error)}{" "}
-                    <button onClick={() => refetch()} className="underline">
-                        Try again
-                    </button>
+                <div role="alert" className="mt-6 flex items-start gap-2 rounded-xl bg-rose-50 px-4 py-3 text-sm text-rose-700">
+                    <Icon name="alert" className="mt-0.5 h-4 w-4 shrink-0" />
+                    <span>
+                        {getErrorMessage(error)}{" "}
+                        <button onClick={() => refetch()} className="font-medium underline">
+                            Try again
+                        </button>
+                    </span>
                 </div>
             )}
 
@@ -143,57 +178,74 @@ function Analytics() {
                 <>
                     <div className="mt-4 flex flex-wrap items-start justify-between gap-4">
                         <div className="min-w-0">
-                            <div className="flex items-center gap-3">
-                                <h1 className="truncate text-2xl font-bold text-slate-900">
+                            <div className="flex flex-wrap items-center gap-3">
+                                <h1 className="truncate text-2xl font-bold tracking-tight text-slate-900">
                                     {stripScheme(data.link.shortUrl)}
                                 </h1>
-                                <CopyButton text={data.link.shortUrl} />
+                                <CopyButton text={data.link.shortUrl} size="sm" />
                             </div>
-                            <p className="mt-1 max-w-xl truncate text-sm text-slate-500" title={data.link.fullUrl}>
+                            <p
+                                className="mt-1 max-w-xl truncate text-sm text-slate-500"
+                                title={data.link.fullUrl}
+                            >
                                 Points to {data.link.fullUrl}
                             </p>
                         </div>
 
                         <div className="flex items-center gap-2">
-                            <div className="inline-flex rounded-md border border-slate-300 bg-white p-0.5">
+                            <div
+                                role="group"
+                                aria-label="Date range"
+                                className="inline-flex rounded-lg border border-slate-300 bg-white p-0.5 shadow-sm"
+                            >
                                 {RANGES.map((r) => (
                                     <button
                                         key={r}
                                         onClick={() => setDays(r)}
                                         aria-pressed={days === r}
-                                        className={`rounded px-3 py-1.5 text-sm ${
+                                        className={`rounded-md px-3 py-1.5 text-sm font-medium transition ${
                                             days === r
-                                                ? "bg-blue-600 text-white"
+                                                ? "bg-slate-900 text-white shadow-sm"
                                                 : "text-slate-600 hover:bg-slate-100"
                                         }`}
                                     >
-                                        {r} days
+                                        {r}d
                                     </button>
                                 ))}
                             </div>
                             <button
                                 onClick={() => refetch()}
                                 disabled={isFetching}
-                                className="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 hover:bg-slate-50 disabled:opacity-60"
+                                aria-label="Refresh analytics"
+                                className="grid h-9 w-9 place-items-center rounded-lg border border-slate-300 bg-white text-slate-700 transition hover:bg-slate-50 disabled:opacity-60"
                             >
-                                {isFetching ? "Refreshing..." : "Refresh"}
+                                <Icon name="refresh" className={`h-4 w-4 ${isFetching ? "animate-spin" : ""}`} />
                             </button>
                         </div>
                     </div>
 
                     <div className={`transition-opacity ${isPlaceholderData ? "opacity-60" : ""}`}>
                         <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
-                            <StatCard label={`Clicks, last ${data.range} days`} value={data.summary.clicks} />
-                            <StatCard label="Unique visitors" value={data.summary.uniqueVisitors} />
-                            <StatCard label="All-time clicks" value={data.link.allTimeClicks} />
+                            <StatCard
+                                label={`Clicks, last ${data.range} days`}
+                                value={data.summary.clicks}
+                                icon="trending"
+                            />
+                            <StatCard label="Unique visitors" value={data.summary.uniqueVisitors} icon="user" accent="emerald" />
+                            <StatCard label="All-time clicks" value={data.link.allTimeClicks} icon="zap" accent="slate" />
                         </div>
 
                         {data.summary.clicks === 0 ? (
-                            <div className="mt-6 rounded-xl border border-slate-200 bg-white px-6 py-12 text-center">
-                                <p className="text-slate-700">No clicks in the last {data.range} days.</p>
-                                <p className="mt-2 text-sm text-slate-500">
-                                    Open your short link and refresh this page. Visits from link-preview bots, such
-                                    as WhatsApp or Slack, are not counted.
+                            <div className="mt-6 rounded-2xl border border-slate-200 bg-white px-6 py-12 text-center">
+                                <span className="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-slate-100 text-slate-500">
+                                    <Icon name="clock" className="h-6 w-6" />
+                                </span>
+                                <p className="mt-4 font-semibold text-slate-800">
+                                    No clicks in the last {data.range} days
+                                </p>
+                                <p className="mx-auto mt-2 max-w-md text-sm text-slate-500">
+                                    Open your short link and refresh this page. Visits from link-preview
+                                    bots, such as WhatsApp or Slack, are not counted.
                                 </p>
                             </div>
                         ) : (
@@ -201,16 +253,37 @@ function Analytics() {
                                 <div className="mt-6">
                                     <ClicksChart daily={data.daily} />
                                 </div>
-                                <div className="mt-6 grid grid-cols-1 gap-6 md:grid-cols-2">
-                                    <Breakdown title="Where clicks came from" rows={data.referrers} total={data.summary.clicks} />
-                                    <Breakdown title="Devices" rows={data.devices} total={data.summary.clicks} capitalize />
-                                    <Breakdown title="Browsers" rows={data.browsers} total={data.summary.clicks} />
-                                    <Breakdown title="Operating systems" rows={data.os} total={data.summary.clicks} />
+                                <div className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-2">
+                                    <Breakdown
+                                        title="Where clicks came from"
+                                        icon="globe"
+                                        rows={data.referrers}
+                                        total={data.summary.clicks}
+                                    />
+                                    <Breakdown
+                                        title="Devices"
+                                        icon="device"
+                                        rows={data.devices}
+                                        total={data.summary.clicks}
+                                        capitalize
+                                    />
+                                    <Breakdown
+                                        title="Browsers"
+                                        icon="globe"
+                                        rows={data.browsers}
+                                        total={data.summary.clicks}
+                                    />
+                                    <Breakdown
+                                        title="Operating systems"
+                                        icon="device"
+                                        rows={data.os}
+                                        total={data.summary.clicks}
+                                    />
                                 </div>
-                                <p className="mt-6 text-xs text-slate-400">
-                                    Detailed click records are kept for 90 days. Days are counted in UTC. Visits from
-                                    messaging apps usually show as "direct", because those apps don't say where the
-                                    click came from.
+                                <p className="mt-6 text-xs leading-relaxed text-slate-400">
+                                    Detailed click records are kept for 90 days. Days are counted in UTC.
+                                    Visits from messaging apps usually show as "direct", because those apps
+                                    don't say where the click came from.
                                 </p>
                             </>
                         )}

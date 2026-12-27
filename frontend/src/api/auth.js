@@ -9,5 +9,6 @@ export const verifyEmail = (token) =>
 export const forgotPassword = (email) =>
     api.post('/api/auth/forgot-password',{email});
 
-export const resetPassword = (token,password)=>
-    api.post('/api/auth/reset-password/${token}',{password});
+// updated by alpha: template literal so the real token is sent instead of the literal "${token}"
+export const resetPassword = (token, password) =>
+    api.post(`/api/auth/reset-password/${token}`, { password });

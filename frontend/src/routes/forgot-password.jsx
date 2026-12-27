@@ -1,9 +1,11 @@
+// updated by alpha: forgot-password screen restyled for the new auth panel
 import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { forgotPassword } from "../api/auth";
 import { getErrorMessage } from "../api/axios";
 import AuthCard from "../components/AuthCard";
 import FormField from "../components/Formfield";
+import Icon from "../components/Icon";
 
 export const Route = createFileRoute("/forgot-password")({
     component: ForgotPassword,
@@ -38,15 +40,18 @@ function ForgotPassword() {
                 title="Check your email"
                 subtitle="If an account exists for that email, we sent a reset link. It expires in 15 minutes."
                 footer={
-                    <Link to="/login" className="text-blue-600 hover:underline">
+                    <Link to="/login" className="font-semibold text-brand-700 hover:underline">
                         Back to log in
                     </Link>
                 }
             >
-                <p className="text-sm text-slate-600">
-                    The message is the same whether or not the email is registered, so nobody can use
-                    this form to find out who has an account.
-                </p>
+                <div className="flex items-start gap-3 rounded-xl bg-brand-50 p-3.5 text-sm text-brand-900 ring-1 ring-brand-100">
+                    <Icon name="shield" className="mt-0.5 h-4 w-4 shrink-0" />
+                    <p>
+                        The message is the same whether or not the email is registered, so nobody can use
+                        this form to find out who has an account.
+                    </p>
+                </div>
             </AuthCard>
         );
     }
@@ -56,7 +61,7 @@ function ForgotPassword() {
             title="Forgot your password?"
             subtitle="Enter your email and we'll send you a reset link."
             footer={
-                <Link to="/login" className="text-blue-600 hover:underline">
+                <Link to="/login" className="font-semibold text-brand-700 hover:underline">
                     Back to log in
                 </Link>
             }
@@ -77,7 +82,7 @@ function ForgotPassword() {
                 <button
                     type="submit"
                     disabled={submitting}
-                    className="w-full rounded-md bg-blue-600 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-60"
+                    className="w-full rounded-lg bg-gradient-to-br from-brand-500 to-brand-700 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:brightness-105 active:scale-[0.99] disabled:opacity-60"
                 >
                     {submitting ? "Sending..." : "Send reset link"}
                 </button>

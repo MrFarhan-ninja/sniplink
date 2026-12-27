@@ -1,10 +1,12 @@
+// updated by alpha: login screen restyled with the new auth panel layout and clearer alerts
 import { useState } from "react";
-import { createFileRoute, Link, Navigate, } from "@tanstack/react-router";
+import { createFileRoute, Link, Navigate } from "@tanstack/react-router";
 import { useAuth } from "../context/AuthContext";
 import { getErrorMessage } from "../api/axios";
 import { resendVerification } from "../api/auth";
 import AuthCard from "../components/AuthCard";
 import FormField from "../components/Formfield";
+import Icon from "../components/Icon";
 
 export const Route = createFileRoute("/login")({
     component: Login,
@@ -12,7 +14,6 @@ export const Route = createFileRoute("/login")({
 
 function Login() {
     const { user, loading, login } = useAuth();
-    
 
     const [form, setForm] = useState({ email: "", password: "" });
     const [errors, setErrors] = useState({});
@@ -44,9 +45,7 @@ function Login() {
         setSubmitting(true);
         try {
             await login(form.email.trim(), form.password);
-             
         } catch (err) {
-            
             if (err.response?.status === 403) setNeedsVerification(true);
             setServerError(getErrorMessage(err));
         } finally {
@@ -74,7 +73,7 @@ function Login() {
             footer={
                 <>
                     New here?{" "}
-                    <Link to="/register" className="text-blue-600 hover:underline">
+                    <Link to="/register" className="font-semibold text-brand-700 hover:underline">
                         Create an account
                     </Link>
                 </>
@@ -102,21 +101,24 @@ function Login() {
                     error={errors.password}
                 />
 
-                <div className="text-right -mt-2">
-                    <Link to="/forgot-password" className="text-xs text-blue-600 hover:underline">
+                <div className="-mt-1 text-right">
+                    <Link to="/forgot-password" className="text-xs font-medium text-brand-700 hover:underline">
                         Forgot password?
                     </Link>
                 </div>
 
                 {serverError && (
-                    <div role="alert" className="text-sm text-red-600 bg-red-50 rounded-md px-3 py-2 space-y-2">
-                        <p>{serverError}</p>
+                    <div role="alert" className="space-y-2 rounded-xl bg-rose-50 px-3.5 py-3 text-sm text-rose-700">
+                        <p className="flex items-start gap-2">
+                            <Icon name="alert" className="mt-0.5 h-4 w-4 shrink-0" />
+                            {serverError}
+                        </p>
                         {needsVerification && (
                             <button
                                 type="button"
                                 onClick={handleResend}
                                 disabled={resending}
-                                className="text-blue-700 underline disabled:opacity-60"
+                                className="font-medium text-brand-700 underline disabled:opacity-60"
                             >
                                 {resending ? "Sending..." : "Resend verification email"}
                             </button>
@@ -125,7 +127,7 @@ function Login() {
                 )}
 
                 {resendMsg && (
-                    <p role="status" className="text-sm text-green-700 bg-green-50 rounded-md px-3 py-2">
+                    <p role="status" className="rounded-xl bg-emerald-50 px-3.5 py-2.5 text-sm text-emerald-700">
                         {resendMsg}
                     </p>
                 )}
@@ -133,7 +135,7 @@ function Login() {
                 <button
                     type="submit"
                     disabled={submitting}
-                    className="w-full rounded-md bg-blue-600 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-60"
+                    className="w-full rounded-lg bg-gradient-to-br from-brand-500 to-brand-700 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:brightness-105 active:scale-[0.99] disabled:opacity-60"
                 >
                     {submitting ? "Logging in..." : "Log in"}
                 </button>

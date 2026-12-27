@@ -1,9 +1,11 @@
+// updated by alpha: reset-password screen restyled with password rules and a success card
 import { useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { resetPassword } from "../api/auth";
 import { getErrorMessage } from "../api/axios";
 import AuthCard from "../components/AuthCard";
 import FormField from "../components/Formfield";
+import Icon from "../components/Icon";
 
 export const Route = createFileRoute("/reset-password/$token")({
     component: ResetPassword,
@@ -36,7 +38,7 @@ function ResetPassword() {
         setSubmitting(true);
         try {
             await resetPassword(token, form.password);
-            
+
             window.dispatchEvent(new Event("auth:expired"));
             setDone(true);
             setTimeout(() => navigate({ to: "/login" }), 2500);
@@ -53,14 +55,15 @@ function ResetPassword() {
                 title="Password updated"
                 subtitle="You can now log in with your new password. Taking you to the login page..."
                 footer={
-                    <Link to="/login" className="text-blue-600 hover:underline">
+                    <Link to="/login" className="font-semibold text-brand-700 hover:underline">
                         Log in now
                     </Link>
                 }
             >
-                <p className="text-sm text-slate-600">
-                    For your safety, you were logged out everywhere.
-                </p>
+                <div className="flex items-start gap-3 rounded-xl bg-emerald-50 p-3.5 text-sm text-emerald-800 ring-1 ring-emerald-100">
+                    <Icon name="shield" className="mt-0.5 h-4 w-4 shrink-0" />
+                    <p>For your safety, you were logged out everywhere else.</p>
+                </div>
             </AuthCard>
         );
     }
@@ -91,9 +94,12 @@ function ResetPassword() {
                 />
 
                 {serverError && (
-                    <div role="alert" className="text-sm text-red-600 bg-red-50 rounded-md px-3 py-2 space-y-1">
-                        <p>{serverError}</p>
-                        <Link to="/forgot-password" className="text-blue-700 underline">
+                    <div role="alert" className="space-y-1 rounded-xl bg-rose-50 px-3.5 py-3 text-sm text-rose-700">
+                        <p className="flex items-start gap-2">
+                            <Icon name="alert" className="mt-0.5 h-4 w-4 shrink-0" />
+                            {serverError}
+                        </p>
+                        <Link to="/forgot-password" className="font-medium text-brand-700 underline">
                             Request a new link
                         </Link>
                     </div>
@@ -102,7 +108,7 @@ function ResetPassword() {
                 <button
                     type="submit"
                     disabled={submitting}
-                    className="w-full rounded-md bg-blue-600 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-60"
+                    className="w-full rounded-lg bg-gradient-to-br from-brand-500 to-brand-700 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:brightness-105 active:scale-[0.99] disabled:opacity-60"
                 >
                     {submitting ? "Saving..." : "Update password"}
                 </button>

@@ -1,14 +1,15 @@
+// updated by alpha: sign-up screen restyled with grouped fields and a success state card
 import { useState } from "react";
 import { createFileRoute, Link, Navigate } from "@tanstack/react-router";
 import { useAuth } from "../context/AuthContext";
 import { getErrorMessage } from "../api/axios";
 import AuthCard from "../components/AuthCard";
 import FormField from "../components/Formfield";
+import Icon from "../components/Icon";
 
 export const Route = createFileRoute("/register")({
     component: Register,
 });
-
 
 const validate = ({ userName, email, password }) => {
     const errors = {};
@@ -25,7 +26,6 @@ function Register() {
     const [serverError, setServerError] = useState("");
     const [submitting, setSubmitting] = useState(false);
     const [done, setDone] = useState(false);
-
 
     if (!loading && user) return <Navigate to="/" />;
 
@@ -58,14 +58,18 @@ function Register() {
                 title="Check your email"
                 subtitle={`We sent a verification link to ${form.email}. It expires in 30 minutes.`}
                 footer={
-                    <Link to="/login" className="text-blue-600 hover:underline">
+                    <Link to="/login" className="font-semibold text-brand-700 hover:underline">
                         Go to log in
                     </Link>
                 }
             >
-                <p className="text-sm text-slate-600">
-                    Click the link in the email, then log in. Not there? Check your spam folder.
-                </p>
+                <div className="flex items-start gap-3 rounded-xl bg-brand-50 p-3.5 text-sm text-brand-900 ring-1 ring-brand-100">
+                    <Icon name="check" className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={2.6} />
+                    <p>
+                        Click the link in the email, then log in. Not there yet? Check your spam folder,
+                        or resend from the login page.
+                    </p>
+                </div>
             </AuthCard>
         );
     }
@@ -77,7 +81,7 @@ function Register() {
             footer={
                 <>
                     Already have an account?{" "}
-                    <Link to="/login" className="text-blue-600 hover:underline">
+                    <Link to="/login" className="font-semibold text-brand-700 hover:underline">
                         Log in
                     </Link>
                 </>
@@ -116,7 +120,8 @@ function Register() {
                 />
 
                 {serverError && (
-                    <p role="alert" className="text-sm text-red-600 bg-red-50 rounded-md px-3 py-2">
+                    <p role="alert" className="flex items-start gap-2 rounded-xl bg-rose-50 px-3.5 py-3 text-sm text-rose-700">
+                        <Icon name="alert" className="mt-0.5 h-4 w-4 shrink-0" />
                         {serverError}
                     </p>
                 )}
@@ -124,7 +129,7 @@ function Register() {
                 <button
                     type="submit"
                     disabled={submitting}
-                    className="w-full rounded-md bg-blue-600 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-60"
+                    className="w-full rounded-lg bg-gradient-to-br from-brand-500 to-brand-700 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:brightness-105 active:scale-[0.99] disabled:opacity-60"
                 >
                     {submitting ? "Creating account..." : "Sign up"}
                 </button>
