@@ -1,4 +1,4 @@
-// updated by alpha: single inline icon set (no new dependency) used across the redesigned UI
+
 const paths = {
     link: (
         <>
