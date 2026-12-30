@@ -24,7 +24,9 @@ app.get("/health", (req, res) => res.json({ status: "ok" }));
 app.use("/api/auth", authRoutes);
 app.use("/api/urls", apiRouter);
 
-if (config.NODE_ENV === "production") {
+const isNetlify = !!process.env.AWS_LAMBDA_FUNCTION_NAME;
+
+if (config.NODE_ENV === "production" && !isNetlify) {
     const distPath = path.join(path.dirname(fileURLToPath(import.meta.url)), "../frontend/dist");
 
     app.use(express.static(distPath)); 
@@ -52,7 +54,17 @@ const start = async () => {
     server.headersTimeout = 125 * 1000; 
 };
 
-start().catch((err) => {
-    console.error("Failed to start server:", err);
-    process.exit(1);
-});
+// start().catch((err) => {
+//     console.error("Failed to start server:", err);
+//     process.exit(1);
+// });
+
+if (!isNetlify) {
+    start().catch((err) => {
+        console.error("Failed to start server:", err);
+        process.exit(1);
+    });
+}
+
+export { connectDB };
+export default app;
